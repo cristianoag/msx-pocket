@@ -11,11 +11,14 @@ Config config;
 bool running = false, exitRequested = false, bootRequested = false, audioEnabled = false;
 char errorText[512] = {};
 char touchStatus[70] = "Touch unavailable";
-char sdStatus[70] = "SD unavailable";
-char romNames[20][64] = {};
-unsigned romCount = 0, romPage = 0;
+constexpr unsigned RomsPerPage = 5;
+std::string romFolder;
+std::vector<pocket::Entry> romEntries;
+bool romFolderReadable = false;
+unsigned romPage = 0;
 unsigned bluetoothPage = 0;
 int selected = 0;
+bool rowEnabled[7] = {};
 enum Page { Home, Bluetooth, Bios, Roms, Model, Ram, Passkey };
 Page page = Home;
 unsigned passDigits = 0;
@@ -34,13 +37,26 @@ void report(const char* message) {
   snprintf(errorText, sizeof(errorText), "%s", message);
   Serial.printf("MSX: %s\n", message);
 }
+void listCommand(const char* command) {
+  if (!strcmp(command, "sd mount")) { pocket::storageRemount(); return; }
+  if (strncmp(command, "sd ls", 5)) { Serial.println("SD: commands: sd mount | sd ls [/sdcard/folder]"); return; }
+  const char* path = command[5] == ' ' ? command + 6 : pocket::StorageRoot;
+  std::vector<pocket::Entry> entries;
+  if (!pocket::storageList(path, entries)) { Serial.println("SD: not mounted or folder missing"); return; }
+  Serial.printf("SD: %s has %u entries\n", path, static_cast<unsigned>(entries.size()));
+  for (const pocket::Entry& entry : entries) Serial.printf("  %s%s\n", entry.name.c_str(), entry.directory ? "/" : "");
+}
 void serialCommands() {
-  static char line[64];
+  static char line[300];
   static unsigned length = 0;
   while (Serial.available()) {
     const char c = static_cast<char>(Serial.read());
     if (c == '\r' || c == '\n') {
-      if (length) { line[length] = 0; pocket::bluetoothCommand(line); length = 0; }
+      if (length) {
+        line[length] = 0; length = 0;
+        if (!strncmp(line, "sd", 2)) listCommand(line);
+        else pocket::bluetoothCommand(line);
+      }
     } else if (length + 1 < sizeof(line)) line[length++] = c;
     else length = 0;
   }
@@ -49,9 +65,60 @@ int hit(const pocket::Point& point) {
   if (!point.down || point.x < 24 || point.x > 456 || point.y < 102 || point.y >= 424) return -1;
   return (point.y - 102) / 46;
 }
+unsigned ejectRows() { return config.rom[0] ? 1 : 0; }
+unsigned romItems() { return static_cast<unsigned>(romEntries.size()) + ejectRows(); }
+void openFolder(const std::string& path) {
+  romFolder = path; romPage = 0; selected = 1;
+  romFolderReadable = pocket::storageList(romFolder.c_str(), romEntries);
+  std::vector<pocket::Entry> probe;
+  // An unreadable root means the card was swapped or removed.
+  if (!romFolderReadable && !pocket::storageList(pocket::StorageRoot, probe) && pocket::storageRemount())
+    romFolderReadable = pocket::storageList(romFolder.c_str(), romEntries);
+}
+void openBrowser() {
+  page = Roms;
+  if (!pocket::storageReady()) pocket::storageBegin();
+  openFolder(config.rom[0] ? pocket::parentDirectory(config.rom) : std::string("/sdcard/msx/roms"));
+  if (!romFolderReadable && pocket::storageReady()) openFolder(pocket::StorageRoot);
+}
+void folderUp() {
+  if (romFolder == pocket::StorageRoot) { page = Home; selected = 3; return; }
+  const std::string child = romFolder.substr(romFolder.rfind('/') + 1);
+  openFolder(pocket::parentDirectory(romFolder));
+  for (unsigned i = 0; i < romEntries.size(); ++i) {
+    if (romEntries[i].name != child) continue;
+    const unsigned item = i + ejectRows();
+    romPage = item / RomsPerPage; selected = 1 + item % RomsPerPage;
+    break;
+  }
+}
+void turnPage(int step) {
+  const unsigned pages = pocket::pageCount(romItems(), RomsPerPage);
+  romPage = (romPage + pages + step) % pages;
+}
+void selectCartridge(const std::string& path) {
+  if (!path.empty()) {
+    if (path.size() >= sizeof(config.rom)) { report("Cartridge path is too long; shorten the file or folder names."); return; }
+    char error[MsxFileErrorCapacity];
+    if (!MsxValidateCartridge(path.c_str(), error, sizeof(error))) { report(error); return; }
+  }
+  snprintf(config.rom, sizeof(config.rom), "%s", path.c_str());
+  pocket::configSave(config);
+  page = Home; selected = 0;
+  // A cartridge change needs a cold boot of the running machine.
+  if (running) { exitRequested = true; bootRequested = true; }
+}
+void moveSelection(int step) {
+  for (int i = 0; i < 7; ++i) {
+    selected = (selected + step + 7) % 7;
+    if (rowEnabled[selected]) return;
+  }
+}
 void refresh() {
   const char* lines[7] = {};
   unsigned count = 0;
+  bool placeholder = false;
+  static std::string folderStatus;
   const char* title = "MSX Pocket";
   const char* status = pocket::bluetoothStatus();
   if (pocket::bluetoothNeedsPasskey()) page = Passkey;
@@ -63,7 +130,7 @@ void refresh() {
     snprintf(rom, sizeof(rom), "Cartridge: %s", config.rom[0] ? strrchr(config.rom, '/') ? strrchr(config.rom, '/') + 1 : config.rom : "none");
     snprintf(model, sizeof(model), "Machine / RAM: MSX%s / %d KiB", config.model == 0 ? "1" : config.model == 1 ? "2" : "2+", config.ram * 16);
     snprintf(audio, sizeof(audio), "Audio: %s (relay conflict)", audioEnabled ? "ON" : "OFF");
-    snprintf(storage, sizeof(storage), "%s | %s", sdStatus, touchStatus);
+    snprintf(storage, sizeof(storage), "%s | %s", pocket::storageReady() ? "SD OK" : "SD: tap to retry", touchStatus);
     lines[0] = boot; lines[1] = "Bluetooth keyboard"; lines[2] = bios; lines[3] = rom;
     lines[4] = model; lines[5] = audio; lines[6] = running ? "Stop emulator / return" : storage; count = 7;
   } else if (page == Bluetooth) {
@@ -87,13 +154,34 @@ void refresh() {
     lines[3] = "/sdcard/msx/bios/fs-a1f"; lines[4] = "/sdcard/msx/bios/fs-a1fx";
     lines[5] = "/sdcard/msx/bios/fs-a1wsx"; lines[6] = "/sdcard/msx/bios/omega"; count = 7;
   } else if (page == Roms) {
-    title = "Cartridge browser"; static char items[6][70];
-    lines[0] = "Eject cartridge"; count = 1;
-    for (unsigned i = 0; i < 5 && romPage * 5 + i < romCount; ++i) {
-      snprintf(items[i], 70, "%s", romNames[romPage * 5 + i]); lines[count++] = items[i];
+    title = "Select cartridge"; static std::string items[5]; static char pager[40];
+    if (!romFolderReadable) {
+      status = pocket::storageReady() ? "Cannot open this folder" : "No SD card? Unplug and replug USB";
+      lines[0] = "< Back to main menu";
+      lines[1] = pocket::storageReady() ? "Go to SD card root" : "Retry SD card"; count = 2;
+    } else {
+      const std::string shown = romFolder.substr(strlen(pocket::StorageRoot));
+      folderStatus = pocket::fitText("SD:" + (shown.empty() ? std::string("/") : shown), 36, true);
+      status = folderStatus.c_str();
+      lines[0] = romFolder == pocket::StorageRoot ? "< Back to main menu" : "< Up one folder";
+      for (unsigned i = 0; i < RomsPerPage; ++i) {
+        const unsigned item = romPage * RomsPerPage + i;
+        if (item >= romItems()) items[i].clear();
+        else if (item < ejectRows()) items[i] = "[ Eject cartridge ]";
+        else {
+          const pocket::Entry& entry = romEntries[item - ejectRows()];
+          items[i] = entry.directory ? "[" + pocket::fitText(entry.name, 32) + "]" : entry.name;
+        }
+        lines[1 + i] = items[i].c_str();
+      }
+      count = 1 + RomsPerPage;
+      if (!romItems()) { lines[1] = "No folders or .rom files here"; placeholder = true; }
+      const unsigned pages = pocket::pageCount(romItems(), RomsPerPage);
+      if (pages > 1) {
+        snprintf(pager, sizeof(pager), "<< Prev    Page %u/%u    Next >>", romPage + 1, pages);
+        lines[count++] = pager;
+      }
     }
-    if ((romPage + 1) * 5 < romCount) lines[count++] = "Next page";
-    if (romPage) lines[count++] = "Previous page";
   } else if (page == Model) {
     title = "Machine / RAM";
     lines[0] = "MSX1 / 64 KiB"; lines[1] = "MSX2 / 128 KiB"; lines[2] = "MSX2+ / 512 KiB";
@@ -112,8 +200,9 @@ void refresh() {
       lines[2] = "Use keyboard: type PIN, Enter"; lines[3] = "Clear PIN"; lines[4] = "Submit PIN"; count = 5;
     }
   }
-  if (selected < 0) selected = static_cast<int>(count) - 1;
-  if (selected >= static_cast<int>(count)) selected = 0;
+  for (unsigned i = 0; i < 7; ++i) rowEnabled[i] = i < count && lines[i][0];
+  if (placeholder) rowEnabled[1] = false;
+  if (selected < 0 || selected >= 7 || !rowEnabled[selected]) selected = 0;
   pocket::displayMenu(title, status, lines, count, selected);
 }
 void choose(int index) {
@@ -127,12 +216,12 @@ void choose(int index) {
         bootRequested = true; return;
       case 1: page = Bluetooth; selected = 0; break;
       case 2: page = Bios; selected = 0; break;
-      case 3: page = Roms; romPage = 0; selected = 0; pocket::storageList("/sdcard/msx/roms", romNames, 20, romCount); break;
+      case 3: openBrowser(); break;
       case 4: page = Model; selected = 0; break;
       case 5: if (audioEnabled) { pocket::audioStop(); audioEnabled = false; } else audioEnabled = pocket::audioBegin(); break;
       case 6:
         if (running) exitRequested = true;
-        else if (!pocket::storageReady() && pocket::storageBegin()) snprintf(sdStatus, sizeof(sdStatus), "SD OK");
+        else if (!pocket::storageReady()) pocket::storageBegin();
         break;
     }
   } else if (page == Bluetooth) {
@@ -148,11 +237,19 @@ void choose(int index) {
                            "/sdcard/msx/bios/fs-a1f", "/sdcard/msx/bios/fs-a1fx", "/sdcard/msx/bios/fs-a1wsx", "/sdcard/msx/bios/omega"};
     snprintf(config.bios, sizeof(config.bios), "%s", paths[index]); pocket::configSave(config); page = Home; selected = 2;
   } else if (page == Roms) {
-    if (index == 0) { config.rom[0] = 0; pocket::configSave(config); page = Home; selected = 3; }
-    else if (index <= 5 && romPage * 5 + index - 1 < romCount) {
-      snprintf(config.rom, sizeof(config.rom), "/sdcard/msx/roms/%s", romNames[romPage * 5 + index - 1]); pocket::configSave(config); page = Home; selected = 3;
-    } else if ((romPage + 1) * 5 < romCount && index == 1 + (romCount - romPage * 5 < 5 ? romCount - romPage * 5 : 5)) ++romPage;
-    else if (romPage && index == 1 + (romCount - romPage * 5 < 5 ? romCount - romPage * 5 : 5) + ((romPage + 1) * 5 < romCount ? 1 : 0)) --romPage;
+    if (!romFolderReadable) {
+      if (index == 0) { page = Home; selected = 3; }
+      else if (pocket::storageReady()) openFolder(pocket::StorageRoot);
+      else openBrowser();
+    } else if (index == 0) folderUp();
+    else if (index <= static_cast<int>(RomsPerPage)) {
+      const unsigned item = romPage * RomsPerPage + index - 1;
+      if (item >= romItems()) return;
+      if (item < ejectRows()) { selectCartridge(""); return; }
+      const pocket::Entry entry = romEntries[item - ejectRows()];
+      if (entry.directory) openFolder(romFolder + "/" + entry.name);
+      else selectCartridge(romFolder + "/" + entry.name);
+    } else turnPage(1);
   } else if (page == Model) {
     if (index < 3) { config.model = index; config.ram = index == 2 ? 32 : index == 1 ? 8 : 4; pocket::configSave(config); page = Home; selected = 4; }
     if (index == 3) { page = Ram; selected = 0; }
@@ -189,14 +286,25 @@ void menu() {
       else if (page == Passkey && !pocket::bluetoothConfirmRequested() && point.y >= 148 && point.y < 186) {
         int digit = (point.x - 34) / 42;
         if (digit >= 0 && digit < 10 && passDigits < 6) { passValue = passValue * 10 + ((digit + 1) % 10); ++passDigits; dirty = true; }
-      } else { int index = hit(point); if (index >= 0) { choose(index); dirty = true; if (running && page == Home && index == 0) return; } }
+      } else {
+        const int index = hit(point);
+        if (index >= 0 && rowEnabled[index]) {
+          if (page == Roms && index == 6) turnPage(point.x < 240 ? -1 : 1);
+          else choose(index);
+          dirty = true;
+          if (running && page == Home && index == 0) return;
+        }
+      }
     }
     const uint8_t key = pocket::bluetoothMenu();
     if (key) {
       if (key == 69) { if (running) return; }
       else if (key == 41) { if (page != Home) { page = Home; selected = 0; dirty = true; } else if (running) return; }
-      else if (key == 81) { ++selected; dirty = true; }
-      else if (key == 82) { --selected; dirty = true; }
+      else if (key == 81) { moveSelection(1); dirty = true; }
+      else if (key == 82) { moveSelection(-1); dirty = true; }
+      else if (page == Roms && (key == 75 || key == 80)) { turnPage(-1); dirty = true; }
+      else if (page == Roms && (key == 78 || key == 79)) { turnPage(1); dirty = true; }
+      else if (page == Roms && key == 42) { folderUp(); dirty = true; }
       else if (key == 40) { if (page == Passkey && passDigits >= 4) { pocket::bluetoothPasskey(passValue); passValue = 0; passDigits = 0; } else choose(selected); dirty = true; if (running && page == Home && selected == 0) return; }
       if (page == Passkey && !pocket::bluetoothConfirmRequested()) {
         uint8_t digit = 10;
@@ -233,9 +341,10 @@ void msxReportError(const char* text) { report(text); }
 void setup() {
   Serial.begin(115200);
   Serial.println("MSX Pocket ESP32-4848S040");
+  pocket::storagePrepare();
   if (!pocket::displayBegin()) { Serial.println("Display failed; serial remains active"); }
   if (pocket::touchBegin()) snprintf(touchStatus, sizeof(touchStatus), "Touch OK");
-  if (pocket::storageBegin()) snprintf(sdStatus, sizeof(sdStatus), "SD OK");
+  pocket::storageBegin();
   pocket::configLoad(config);
   pocket::bluetoothBegin();
 }

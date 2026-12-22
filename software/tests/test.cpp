@@ -1,9 +1,12 @@
 #include "keyboard.h"
 #include "menu.h"
 #include "bluetooth.h"
+#include "browser.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <algorithm>
+#include <vector>
 
 int main() {
   pocket::KeyState keys;
@@ -74,5 +77,25 @@ int main() {
   assert(pocket::candidateReplacement(ranks, 3, 0) == -1);
   assert(pocket::candidatePosition(ranks, 3, 3) == 1);
   assert(pocket::candidatePosition(ranks, 3, 0) == 3);
+  assert(pocket::isCartridgeName("Nemesis.ROM"));
+  assert(pocket::isCartridgeName("game.mx2"));
+  assert(!pocket::isCartridgeName("disk.dsk"));
+  assert(!pocket::isCartridgeName(".rom"));
+  std::vector<pocket::Entry> entries = {{"zeta.rom", false}, {"Beta.rom", false}, {"konami", true}, {"alpha.rom", false}};
+  std::sort(entries.begin(), entries.end(), pocket::entryLess);
+  assert(entries[0].name == "konami" && entries[1].name == "alpha.rom");
+  assert(entries[2].name == "Beta.rom" && entries[3].name == "zeta.rom");
+  assert(pocket::parentDirectory("/sdcard/msx/roms") == "/sdcard/msx");
+  assert(pocket::parentDirectory("/sdcard/msx") == "/sdcard");
+  assert(pocket::parentDirectory("/sdcard") == "/sdcard");
+  assert(pocket::fitText("abcdef", 6) == "abcdef");
+  assert(pocket::fitText("abcdefgh", 6) == "abcd..");
+  assert(pocket::fitText("abcdefgh", 6, true) == "..efgh");
+  assert(pocket::pageCount(0, 5) == 1);
+  assert(pocket::pageCount(5, 5) == 1);
+  assert(pocket::pageCount(6, 5) == 2);
+  const uint8_t backspace[] = {0, 0, 42, 0, 0, 0, 0, 0};
+  assert(keys.report(backspace, sizeof(backspace)));
+  assert(keys.takeMenu() == 42);
   std::cout << "Portable keyboard and display tests passed\n";
 }

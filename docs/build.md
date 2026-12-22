@@ -49,5 +49,11 @@ only if needed; never commit it. Offline builds work once dependencies exist.
 - **SD not mounted:** FAT32 only; power off before inserting; use a known-good
   card; the slot uses SPI, not SDMMC. Serial reports mount failures. The
   home-screen SD status row retries mounting if a card is inserted later.
+- **SD not mounted after reset or flashing:** unplug USB, wait a few seconds
+  and plug it back in. The card shares its SCK/MOSI wires with the display
+  setup and stays powered during a reset. On the tested board it can then stop
+  responding, and only removing power recovers it; **Retry SD card** does not.
+- **SD diagnostics** (serial, 115200 baud): `sd mount` and
+  `sd ls [/sdcard/folder]`.
 - **No BIOS:** select BIOS directory and copy your own files; firmware does
   not contain or download any BIOS/game ROMs.

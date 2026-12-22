@@ -23,7 +23,7 @@
 | LCD SPI CS / SCK / MOSI | 39 / 48 / 47 | 9-bit ST7701 init; SCK/MOSI shared with SD |
 | Backlight | 38 | Active high |
 | Touch SDA / SCL | 19 / 45 | GT911; firmware probes 0x5D then 0x14; no reset/interrupt GPIO |
-| microSD CS / SCK / MOSI / MISO | 42 / 48 / 47 / 41 | SPI mode, not SDMMC; mount after display init |
+| microSD CS / SCK / MOSI / MISO | 42 / 48 / 47 / 41 | SPI mode, not SDMMC; mounted at 1 MHz after display init (4 MHz reads failed on the tested board) |
 | UART TX / RX | 43 / 44 | CH340 USB-C; serial 115200 |
 | Optional I2S BCLK / LRCLK / DATA | 1 / 2 / 40 | Also relay 3 / relay 2 / relay 1; see below |
 

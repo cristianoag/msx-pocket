@@ -27,10 +27,13 @@
 ## Keyboard behavior
 
 - BLE HID boot keyboard reports (8 bytes) and report-ID-prefixed reports
-  (ID 1 followed by 8 bytes) are supported. The host subscribes to the HID
-  keyboard input report (`2A4D`) and, when available, the general report
-  (`2A22`). It requests boot protocol when the boot report exists and report
-  protocol when only the general report is available.
+  (ID 1 followed by 8 bytes) are supported. The host subscribes to every
+  notifying input report (`2A4D`) and to the boot keyboard report (`2A22`).
+  It requests boot protocol when the boot report exists and report protocol
+  otherwise.
+- Keyboards send keystrokes only over an encrypted link, so the board encrypts
+  every connection, including reconnects of a bonded keyboard, before
+  subscribing.
 - F12 opens the menu; Up/Down, Enter and Escape navigate it.
 - Shift, Ctrl, Graph (left Alt), Code (right Alt), letters, digits, function
   keys and arrows map to the MSX matrix. F6-F10 map to Shift+F1-F5. F11 maps
@@ -41,10 +44,12 @@
   supported. The current interface has no text-entry/keyboard auto-detection
   for proprietary layouts.
 - The displayed Bluetooth status and serial `Bluetooth:` messages distinguish
-  scan, connection, service/subscription and pairing failures. A failed
-  connection retries for about two minutes, then waits for a manual action.
+  scan, connection, service/subscription and pairing failures. The board keeps
+  trying to reach the saved keyboard; after a reboot or keyboard sleep, press
+  a key to wake it.
 - Serial diagnostics (115200 baud): `bt scan`, `bt devices`,
-  `bt connect <number>` (1-based from `bt devices`), and `bt forget`.
+  `bt connect <number>` (1-based from `bt devices`), `bt status` and
+  `bt forget`.
   Every discoverable device is logged with its name, address and signal
   strength, including devices whose names arrive in a scan response.
 - If the keyboard is currently connected to Windows or an iPhone, switch off

@@ -1,11 +1,13 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include <vector>
+#include "browser.h"
 
 namespace pocket {
 struct Device { char name[40]; char address[18]; uint8_t type; int8_t rssi; uint8_t kind; };
 struct Point { int x; int y; bool down; };
-struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[128] = {}; };
+struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[256] = {}; };
 
 bool displayBegin();
 void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected);
@@ -15,9 +17,12 @@ void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* 
 void displayClear();
 bool touchBegin();
 Point touchPoint();
+void storagePrepare();
 bool storageBegin();
+bool storageRemount();
 bool storageReady();
-void storageList(const char* directory, char names[][64], unsigned capacity, unsigned& count);
+// Lists folders and cartridge images; false if the folder cannot be opened.
+bool storageList(const char* directory, std::vector<Entry>& entries);
 bool storageFile(const char* path);
 bool bluetoothBegin();
 void bluetoothScan();

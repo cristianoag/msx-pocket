@@ -51,7 +51,7 @@ struct KeyState {
       key(code);
       bool old = false;
       for (uint8_t value : previous) if (value == code) old = true;
-      if (!old && (code == 69 || code == 40 || code == 41 || code == 75 || code == 78 ||
+      if (!old && (code == 69 || code == 40 || code == 41 || code == 42 || code == 75 || code == 78 ||
                    (code >= 30 && code <= 39) || (code >= 89 && code <= 98) ||
                    (code >= 79 && code <= 82))) menu = code;
     }

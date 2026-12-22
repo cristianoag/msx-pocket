@@ -25,14 +25,13 @@ Device connectingDevice = {};
 char status[100] = "Bluetooth not initialized";
 bool scanning = false, connected = false, ready = false, initialized = false, reconnect = false, connecting = false;
 bool manualDisconnect = false;
-bool pendingSubscribe = false;
-uint32_t retryHidAt = 0;
-unsigned hidAttempts = 0;
+bool securing = false;
+uint32_t secureStarted = 0;
 Device pendingDevice = {};
+volatile bool reportSeen = false;
 bool passkeyRequested = false, confirmRequested = false;
 uint32_t passkey = 0;
 uint32_t retryAt = 0;
-unsigned retryCount = 0;
 enum Command { None, Scan, StopScan, Connect, Forget, Reconnect, Passkey, Confirm, Reject };
 Command command = None;
 unsigned commandIndex = 0;
@@ -75,6 +74,10 @@ void erase() {
 }
 void report(NimBLERemoteCharacteristic*, uint8_t* data, size_t size, bool) {
   if (!pocket::keyboardReport(data, size)) return;
+  if (!reportSeen) {
+    reportSeen = true;
+    Serial.printf("Bluetooth HID: receiving key reports (%u bytes)\n", static_cast<unsigned>(size));
+  }
   const uint8_t* bytes = pocket::reportBytes(data, size);
   xSemaphoreTake(lock, portMAX_DELAY);
   keys.report(bytes, 8);
@@ -89,7 +92,7 @@ class ClientEvents : public NimBLEClientCallbacks {
     if (peer) selected = peer->getPeerAddress();
   }
   void onDisconnect(NimBLEClient*, int reason) override {
-    xSemaphoreTake(lock, portMAX_DELAY); connected = false; ready = false; connecting = false; pendingSubscribe = false; passkeyRequested = confirmRequested = false; xSemaphoreGive(lock);
+    xSemaphoreTake(lock, portMAX_DELAY); connected = false; ready = false; connecting = false; securing = false; passkeyRequested = confirmRequested = false; xSemaphoreGive(lock);
     resetKeys();
     retryAt = millis() + 5000; reconnect = !manualDisconnect && saved.address[0] != 0;
     char text[100];
@@ -99,7 +102,7 @@ class ClientEvents : public NimBLEClientCallbacks {
     message(text);
   }
   void onConnectFail(NimBLEClient*, int reason) override {
-    xSemaphoreTake(lock, portMAX_DELAY); connected = false; ready = false; connecting = false; pendingSubscribe = false; passkeyRequested = confirmRequested = false; xSemaphoreGive(lock);
+    xSemaphoreTake(lock, portMAX_DELAY); connected = false; ready = false; connecting = false; securing = false; passkeyRequested = confirmRequested = false; xSemaphoreGive(lock);
     resetKeys();
     char text[80]; snprintf(text, sizeof(text), "Connection failed (%d); retrying", reason); message(text);
     retryAt = millis() + 5000; reconnect = !manualDisconnect && saved.address[0] != 0 &&
@@ -117,14 +120,16 @@ class ClientEvents : public NimBLEClientCallbacks {
     if (info.isEncrypted()) {
       Device device = connectingDevice;
       const NimBLEAddress identity = info.getIdAddress();
+      Serial.printf("Bluetooth: identity %s type %u, connected as %s\n", identity.toString().c_str(),
+                    identity.getType(), connectingDevice.address);
       if (!identity.isNull()) {
         snprintf(device.address, sizeof(device.address), "%s", identity.toString().c_str());
         device.type = identity.getType();
       }
       remember(device);
       reconnect = true;
-      message("Pairing secured");
-    } else message("Pairing not encrypted; retry if HID fails");
+      message("Link encrypted");
+    } else message("Link not encrypted; pair again");
   }
 } clientEvents;
 
@@ -194,43 +199,43 @@ class ScanEvents : public NimBLEScanCallbacks {
   }
 } scanEvents;
 
-bool subscribe(NimBLERemoteService* service, const char* uuid) {
-  if (!service) return false;
-  NimBLERemoteCharacteristic* characteristic = service->getCharacteristic(uuid);
-  if (!characteristic) { Serial.printf("Bluetooth HID: %s absent\n", uuid); return false; }
-  if (!characteristic->canNotify() && !characteristic->canIndicate()) {
-    Serial.printf("Bluetooth HID: %s does not notify\n", uuid); return false;
-  }
-  const bool result = characteristic->subscribe(characteristic->canNotify(), report);
-  Serial.printf("Bluetooth HID: %s subscribe %s\n", uuid, result ? "OK" : "failed");
-  return result;
-}
-void protocol(NimBLERemoteService* service, uint8_t mode) {
-  auto* characteristic = service->getCharacteristic("2a4e");
-  if (characteristic && (characteristic->canWrite() || characteristic->canWriteNoResponse())) {
-    const bool result = characteristic->writeValue(&mode, 1, characteristic->canWrite());
-    Serial.printf("Bluetooth HID: protocol %u %s\n", mode, result ? "OK" : "failed");
-  }
-}
 bool setupHid(const Device& device) {
   if (!client || !client->isConnected()) return false;
   NimBLERemoteService* service = client->getService("1812");
   if (!service) return false;
-  if (service->getCharacteristic("2a4d")) protocol(service, 0);
-  const bool boot = subscribe(service, "2a4d");
-  if (!boot) {
-    protocol(service, 1);
-    if (!subscribe(service, "2a22")) return false;
+  const NimBLEUUID bootInput(uint16_t(0x2a22)), reportInput(uint16_t(0x2a4d)), protocolMode(uint16_t(0x2a4e));
+  // A keyboard has several 2A4D reports (keys, media, LEDs), so inspect them all.
+  const auto& characteristics = service->getCharacteristics(true);
+  NimBLERemoteCharacteristic* mode = nullptr;
+  bool boot = false;
+  for (auto* item : characteristics) {
+    if (item->getUUID() == protocolMode) mode = item;
+    if (item->getUUID() == bootInput && item->canNotify()) boot = true;
   }
-  if (boot) subscribe(service, "2a22");
-  remember(device); retryCount = 0; reconnect = true; ready = true; pendingSubscribe = false;
+  // Boot reports have a fixed 8-byte layout; without one, stay in report protocol.
+  if (mode) {
+    const uint8_t value = boot ? 0 : 1;
+    const bool ok = mode->writeValue(&value, 1, mode->canWrite());
+    Serial.printf("Bluetooth HID: protocol %u %s\n", value, ok ? "OK" : "failed");
+  }
+  unsigned subscribed = 0;
+  for (auto* item : characteristics) {
+    if (item->getUUID() != bootInput && item->getUUID() != reportInput) continue;
+    if (!item->canNotify() && !item->canIndicate()) continue;
+    const bool ok = item->subscribe(item->canNotify(), report);
+    Serial.printf("Bluetooth HID: %s handle %u subscribe %s\n", item->getUUID().toString().c_str(),
+                  item->getHandle(), ok ? "OK" : "failed");
+    if (ok) ++subscribed;
+  }
+  if (!subscribed) return false;
+  remember(device); reconnect = true; ready = true;
   message("Keyboard ready");
   return true;
 }
 void disconnect() {
   manualDisconnect = true;
   if (client && client->isConnected()) client->disconnect();
-  connected = false; ready = false; pendingSubscribe = false; resetKeys();
+  connected = false; ready = false; securing = false; resetKeys();
 }
 void connect(const Device& device) {
   if (!device.address[0]) { message("No keyboard selected"); return; }
@@ -245,19 +250,16 @@ void connect(const Device& device) {
   client->setClientCallbacks(&clientEvents, false);
   client->setConnectTimeout(8000);
   selected = NimBLEAddress(std::string(device.address), device.type);
-  connecting = true; message("Connecting; wake keyboard if needed");
+  connecting = true; message("Connecting; press a key to wake it");
   if (!client->connect(selected, true, false, true)) {
-    connecting = false; message("Keyboard unreachable; tap to retry"); retryAt = millis() + 5000;
+    connecting = false; message("Waiting for keyboard; press a key"); retryAt = millis() + 2000;
     reconnect = saved.address[0] && !strcmp(saved.address, device.address); return;
   }
   connecting = false;
-  NimBLERemoteService* service = client->getService("1812");
-  if (!service) { message("No BLE HID service; choose a keyboard"); disconnect(); return; }
-  if (!setupHid(device)) {
-    if (client->secureConnection(true)) message("Pairing requested; enter PIN if prompted");
-    else message("HID waiting for pairing; enter PIN if prompted");
-    pendingDevice = device; pendingSubscribe = true; hidAttempts = 0; retryHidAt = millis() + 2000;
-  }
+  pendingDevice = device; securing = true; secureStarted = millis(); reportSeen = false;
+  // Keyboards only send keystrokes over an encrypted link, also when already bonded.
+  if (client->secureConnection(true)) message("Securing link; enter PIN if prompted");
+  else message("Security request failed");
 }
 
 void task(void*) {
@@ -292,16 +294,18 @@ void task(void*) {
       else NimBLEDevice::injectConfirmPasskey(info, current == Confirm);
       xSemaphoreTake(lock, portMAX_DELAY); passkeyRequested = confirmRequested = false; xSemaphoreGive(lock);
     }
-    if (pendingSubscribe && millis() >= retryHidAt) {
-      retryHidAt = millis() + 2000;
-      if (!setupHid(pendingDevice) && ++hidAttempts >= 8) {
-        pendingSubscribe = false; message("HID report not readable; pair again"); disconnect();
+    if (securing && client && client->isConnected()) {
+      if (client->getConnInfo().isEncrypted()) {
+        securing = false;
+        if (!setupHid(pendingDevice)) { message("No keyboard reports; choose another"); client->disconnect(); }
+      } else if (millis() - secureStarted > 45000) {
+        securing = false; message("Security timed out; pair again"); client->disconnect();
       }
     }
-    if (reconnect && !connected && !connecting && !scanning && saved.address[0] && millis() >= retryAt) {
+    if (reconnect && !connected && !connecting && !scanning && saved.address[0] &&
+        static_cast<int32_t>(millis() - retryAt) >= 0) {
       retryAt = millis() + 10000;
-      if (++retryCount <= 12) connect(saved);
-      else { reconnect = false; message("Keyboard offline; scan or reconnect"); }
+      connect(saved);
     }
     vTaskDelay(pdMS_TO_TICKS(100));
   }
@@ -309,6 +313,13 @@ void task(void*) {
 }
 
 namespace pocket {
+// A pending reconnect blocks the Bluetooth task; a user action must not wait for it.
+static void post(Command next) {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  command = next;
+  if (connecting && client) client->cancelConnect();
+  xSemaphoreGive(lock);
+}
 bool bluetoothBegin() {
   if (initialized) return true;
   lock = xSemaphoreCreateMutex();
@@ -328,15 +339,25 @@ bool bluetoothBegin() {
   else message("Tap Scan to pair a Bluetooth keyboard");
   return true;
 }
-void bluetoothScan() { xSemaphoreTake(lock, portMAX_DELAY); command = Scan; xSemaphoreGive(lock); }
-void bluetoothStop() { xSemaphoreTake(lock, portMAX_DELAY); command = StopScan; xSemaphoreGive(lock); }
-void bluetoothConnect(unsigned index) { xSemaphoreTake(lock, portMAX_DELAY); commandIndex = index; command = Connect; xSemaphoreGive(lock); }
-void bluetoothForget() { xSemaphoreTake(lock, portMAX_DELAY); command = Forget; xSemaphoreGive(lock); }
-void bluetoothReconnect() { xSemaphoreTake(lock, portMAX_DELAY); retryCount = 0; command = Reconnect; xSemaphoreGive(lock); }
+void bluetoothScan() { post(Scan); }
+void bluetoothStop() { post(StopScan); }
+void bluetoothConnect(unsigned index) {
+  xSemaphoreTake(lock, portMAX_DELAY); commandIndex = index; xSemaphoreGive(lock);
+  post(Connect);
+}
+void bluetoothForget() { post(Forget); }
+void bluetoothReconnect() { post(Reconnect); }
 void bluetoothCommand(const char* value) {
   if (!value) return;
   if (!strcmp(value, "bt scan")) { bluetoothScan(); return; }
   if (!strcmp(value, "bt forget")) { bluetoothForget(); return; }
+  if (!strcmp(value, "bt status")) {
+    const bool linked = client && client->isConnected();
+    Serial.printf("Bluetooth: saved=%s linked=%d encrypted=%d ready=%d reports=%d\n",
+                  saved.address[0] ? saved.address : "none", linked,
+                  linked && client->getConnInfo().isEncrypted(), bluetoothConnected(), reportSeen);
+    return;
+  }
   if (!strcmp(value, "bt devices")) {
     xSemaphoreTake(lock, portMAX_DELAY);
     Serial.printf("Bluetooth: %u device(s)\n", static_cast<unsigned>(devices.size()));
@@ -352,7 +373,7 @@ void bluetoothCommand(const char* value) {
     else Serial.println("Bluetooth: use bt connect <1-based index>");
     return;
   }
-  Serial.println("Bluetooth: commands: bt scan | bt devices | bt connect <number> | bt forget");
+  Serial.println("Bluetooth: commands: bt scan | bt devices | bt connect <number> | bt status | bt forget");
 }
 bool bluetoothConnected() { xSemaphoreTake(lock, portMAX_DELAY); bool value = ready; xSemaphoreGive(lock); return value; }
 bool bluetoothScanning() { xSemaphoreTake(lock, portMAX_DELAY); bool value = scanning; xSemaphoreGive(lock); return value; }

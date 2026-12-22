@@ -4,10 +4,10 @@
 #include <SPI.h>
 #include <Preferences.h>
 #include <dirent.h>
-#include <strings.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <algorithm>
 
 namespace {
 bool ready = false;
@@ -15,42 +15,62 @@ SPIClass card(HSPI);
 }
 
 namespace pocket {
-bool storageBegin() {
+void storagePrepare() {
+  // SCK/MOSI also drive the LCD setup; keep the card deselected during it.
   pinMode(42, OUTPUT); digitalWrite(42, HIGH);
+}
+bool storageBegin() {
+  storagePrepare();
   card.begin(48, 41, 47, 42);
-  ready = SD.begin(42, card, 1000000, "/sdcard", 2);
-  if (!ready) Serial.println("SD: FAT32 mount failed (check card, CS42, SCK48, MOSI47, MISO41)");
-  else Serial.printf("SD: %llu MiB\n", SD.cardSize() / (1024 * 1024));
-  return ready;
+  // 4 MHz reads fail on this shared wiring; 1 MHz is reliable.
+  const uint32_t speeds[] = {1000000, 400000};
+  ready = false;
+  for (uint32_t speed : speeds) {
+    ready = SD.begin(42, card, speed, StorageRoot, 5);
+    if (ready) {
+      Serial.printf("SD: %llu MiB at %lu kHz\n", SD.cardSize() / (1024 * 1024),
+                    static_cast<unsigned long>(speed / 1000));
+      return true;
+    }
+    SD.end();
+    delay(100);
+  }
+  Serial.println("SD: FAT32 mount failed (check card, CS42, SCK48, MOSI47, MISO41)");
+  return false;
+}
+bool storageRemount() {
+  SD.end();
+  ready = false;
+  return storageBegin();
 }
 bool storageReady() { return ready; }
 bool storageFile(const char* path) {
   struct stat info;
   return ready && path && stat(path, &info) == 0 && S_ISREG(info.st_mode) && info.st_size > 0;
 }
-void storageList(const char* directory, char names[][64], unsigned capacity, unsigned& count) {
-  count = 0;
-  if (!ready || !directory) return;
+bool storageList(const char* directory, std::vector<Entry>& entries) {
+  constexpr size_t capacity = 1000;
+  entries.clear();
+  if (!ready || !directory) return false;
   DIR* dir = opendir(directory);
-  if (!dir) { Serial.printf("SD: cannot list %s\n", directory); return; }
+  if (!dir) { Serial.printf("SD: cannot list %s\n", directory); return false; }
   while (dirent* entry = readdir(dir)) {
-    if (count >= capacity) break;
-    if (entry->d_name[0] == '.') continue;
-    char path[192]; snprintf(path, sizeof(path), "%s/%s", directory, entry->d_name);
-    struct stat info;
-    if (stat(path, &info) || !S_ISREG(info.st_mode)) continue;
-    const char* extension = strrchr(entry->d_name, '.');
-    if (!extension || (strcasecmp(extension, ".rom") && strcasecmp(extension, ".dsk") && strcasecmp(extension, ".cas"))) continue;
-    snprintf(names[count++], 64, "%s", entry->d_name);
+    if (entries.size() >= capacity) { Serial.printf("SD: %s truncated to %u entries\n", directory, static_cast<unsigned>(capacity)); break; }
+    if (entry->d_name[0] == '.' || !strcmp(entry->d_name, "System Volume Information")) continue;
+    const bool folder = entry->d_type == DT_DIR;
+    if (!folder && !isCartridgeName(entry->d_name)) continue;
+    entries.push_back({entry->d_name, folder});
   }
   closedir(dir);
+  std::sort(entries.begin(), entries.end(), entryLess);
+  return true;
 }
 void configLoad(Config& config) {
   Preferences prefs;
   if (!prefs.begin("msxpocket", false)) return;
   config.model = prefs.getInt("model", config.model);
   config.ram = prefs.getInt("ram", config.ram);
-  char bios[64] = {}, rom[128] = {};
+  char bios[64] = {}, rom[256] = {};
   if (prefs.isKey("bios") && prefs.getString("bios", bios, sizeof(bios))) snprintf(config.bios, sizeof(config.bios), "%s", bios);
   if (prefs.isKey("rom") && prefs.getString("rom", rom, sizeof(rom))) snprintf(config.rom, sizeof(config.rom), "%s", rom);
   prefs.end();

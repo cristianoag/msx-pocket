@@ -44,8 +44,10 @@ no electronics, holds the monitor.
    The firmware binary is `software/.pio/build/esp32-4848s040/firmware.bin`.
 3. Format a microSD card as FAT32. Copy your legally obtained BIOS into
    `msx/bios/` on the card; the default machine is MSX1 and needs `MSX.ROM`
-   (32 KiB). Copy optional cartridge ROMs to `msx/roms/`. Insert the card
-   before power-on (or tap the SD status row to retry after inserting it).
+   (32 KiB). Put optional cartridge ROMs anywhere on the card (`msx/roms/` is
+   the browser's default) and pick one under **Cartridge**. Insert the card
+   before power-on (or tap the SD status row to retry after inserting it). If
+   the card is not detected after a reset or flash, unplug and replug USB.
    **No BIOS or games are bundled.**
 4. On the screen choose **Bluetooth keyboard > Scan for keyboards**. Put your
    keyboard in Bluetooth pairing mode, disconnect it from your PC/phone if it

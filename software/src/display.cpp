@@ -66,11 +66,11 @@ void displayMenu(const char* title, const char* status, const char* const* lines
   }
   if (changes.status) {
     rect(24, 60, 432, 24, dark);
-    text(24, 60, status, dim);
+    text(24, 60, fitText(status, 36).c_str(), dim);
   }
   for (unsigned i = 0; i < 7; ++i) {
     if (!(changes.rows & (1u << i))) continue;
-    if (i < count) label(24, 102 + 46 * i, lines[i], selected == static_cast<int>(i));
+    if (i < count && lines[i][0]) label(24, 102 + 46 * i, fitText(lines[i], 34).c_str(), selected == static_cast<int>(i));
     else rect(24, 102 + 46 * i, 432, 38, dark);
   }
   gfx.flush(true);
