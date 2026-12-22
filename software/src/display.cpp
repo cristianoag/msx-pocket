@@ -1,4 +1,5 @@
 #include "pocket.h"
+#include "menu.h"
 #include <Arduino.h>
 #include <Arduino_GFX.h>
 #include <databus/Arduino_SWSPI.h>
@@ -12,13 +13,14 @@ Arduino_SWSPI bus(GFX_NOT_DEFINED, 39, 48, 47, GFX_NOT_DEFINED);
 Arduino_ESP32RGBPanel panel(18, 17, 16, 21, 11, 12, 13, 14, 0, 8, 20, 3, 46, 9, 10,
                              4, 5, 6, 7, 15, 1, 10, 8, 50, 1, 10, 8, 20,
                              0, 8000000L, false, 0, 0, 0);
-Arduino_RGB_Display gfx(480, 480, &panel, 0, true, &bus, GFX_NOT_DEFINED,
+Arduino_RGB_Display gfx(480, 480, &panel, 0, false, &bus, GFX_NOT_DEFINED,
                         st7701_type9_init_operations, sizeof(st7701_type9_init_operations));
 uint16_t converted[256];
 uint16_t rows[480];
 uint16_t colors[256];
 uint32_t oldPalette[256];
 bool paletteReady = false;
+pocket::MenuSnapshot menuSnapshot;
 constexpr uint16_t ink = RGB565(240, 244, 250), dim = RGB565(140, 160, 184);
 constexpr uint16_t blue = RGB565(38, 105, 240), dark = RGB565(15, 23, 39);
 
@@ -43,9 +45,10 @@ bool displayBegin() {
   return true;
 }
 
-void displayClear() { gfx.fillScreen(dark); gfx.flush(true); paletteReady = false; }
+void displayClear() { gfx.fillScreen(dark); gfx.flush(true); paletteReady = false; menuSnapshot.clear(); }
 
 void displayText(const char* title, const char* const* lines, unsigned count) {
+  menuSnapshot.clear();
   gfx.fillScreen(dark);
   text(24, 24, title, ink, 3);
   for (unsigned i = 0; i < count && i < 12; ++i) text(24, 78 + 29 * i, lines[i], dim);
@@ -53,11 +56,23 @@ void displayText(const char* title, const char* const* lines, unsigned count) {
 }
 
 void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected) {
-  gfx.fillScreen(dark);
-  text(24, 20, title, ink, 3);
-  text(420, 24, "X", ink, 3);
-  text(24, 60, status, dim);
-  for (unsigned i = 0; i < count && i < 7; ++i) label(24, 102 + 46 * i, lines[i], selected == static_cast<int>(i));
+  if (count > 7) count = 7;
+  const pocket::MenuChanges changes = menuSnapshot.update(title, status, lines, count, selected);
+  if (!changes.any()) return;
+  if (changes.full) gfx.fillScreen(dark);
+  if (changes.title) {
+    text(24, 20, title, ink, 3);
+    text(420, 24, "X", ink, 3);
+  }
+  if (changes.status) {
+    rect(24, 60, 432, 24, dark);
+    text(24, 60, status, dim);
+  }
+  for (unsigned i = 0; i < 7; ++i) {
+    if (!(changes.rows & (1u << i))) continue;
+    if (i < count) label(24, 102 + 46 * i, lines[i], selected == static_cast<int>(i));
+    else rect(24, 102 + 46 * i, 432, 38, dark);
+  }
   gfx.flush(true);
 }
 

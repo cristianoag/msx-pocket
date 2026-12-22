@@ -1,4 +1,5 @@
 #include "keyboard.h"
+#include "menu.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -37,5 +38,24 @@ int main() {
   assert(!pocket::isKeyboardName("Headphones"));
   assert(pocket::videoScale(0, 480) == 0);
   assert(pocket::videoScale(255, 480) == 478);
+  pocket::MenuSnapshot menu;
+  const char* lines[] = {"Boot", "Bluetooth"};
+  auto changes = menu.update("MSX", "Idle", lines, 2, 0);
+  assert(changes.full && changes.title && changes.status && changes.rows == 3);
+  for (unsigned i = 0; i < 100; ++i) assert(!menu.update("MSX", "Idle", lines, 2, 0).any());
+  changes = menu.update("MSX", "Idle", lines, 2, 1);
+  assert(!changes.full && !changes.status && changes.rows == 3);
+  assert(!menu.update("MSX", "Idle", lines, 2, 1).any());
+  changes = menu.update("MSX", "Scanning", lines, 2, 1);
+  assert(changes.status && !changes.rows && !changes.full);
+  const char* updated[] = {"Boot", "Keyboard found"};
+  changes = menu.update("MSX", "Scanning", updated, 2, 1);
+  assert(!changes.status && changes.rows == 2);
+  changes = menu.update("MSX", "Scanning", updated, 1, 0);
+  assert(changes.rows == 3);
+  changes = menu.update("Bluetooth", "Scanning", updated, 1, 0);
+  assert(changes.full);
+  menu.clear();
+  assert(menu.update("Bluetooth", "Scanning", updated, 1, 0).full);
   std::cout << "Portable keyboard and display tests passed\n";
 }

@@ -9,6 +9,10 @@
   controller, GT911 capacitive touch, CH340C USB-to-UART bridge.
 - The firmware uses the Arduino_GFX 1.5.9 `st7701_type9` sequence for the
   GUITION 86-box 480x480 panel, 8 MHz pixel clock and a single PSRAM framebuffer.
+- The menu is redrawn only when its title, status, rows or selection change.
+  RGB cache writes are batched per update rather than flushing every glyph;
+  this avoids clearing a static menu twice per second and flickering on the
+  single-framebuffer panel.
 
 | Signal | GPIO | Notes |
 | --- | --- | --- |
