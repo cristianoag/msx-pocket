@@ -33,7 +33,16 @@ latter with a built-in 3.5-inch floppy drive. Brazilian users hoped for an MSX2
 Expert that never came, and Gradiente ended its MSX line in 1990. Source:
 [Gradiente Expert on Wikipedia](https://en.wikipedia.org/wiki/Gradiente_Expert).
 
-> The board used in this project is the [AliExpress 480x480 ESP32-S3 panel](https://s.click.aliexpress.com/e/_c4pL25P8). 
+## BOM (bill of materials)
+
+| Qty | Part | Link |
+| --- | --- | --- |
+| 1 | ESP32-S3 4-inch 480x480 capacitive touch board (ESP32-4848S040) | [AliExpress](https://s.click.aliexpress.com/e/_c4pL25P8) |
+| 1 | 8 Ω 2 W mini speaker with 1.25 mm 2-pin plug, for sound (sold in packs of 2 or 4) | [AliExpress](https://s.click.aliexpress.com/e/_c4XmQ3GQ) |
+
+Plug the speaker into the board's speaker socket (P7), not the battery socket
+(P6), which uses the same connector. The screws for the case are listed in the
+[case notes](hardware/case/README.md).
 
 ## 3D-printable case
 
