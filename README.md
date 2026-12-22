@@ -1,20 +1,44 @@
 # MSX Pocket
 
-An ESP32-S3 MSX emulator for the **ESP32-4848S040 / Guition-style 4-inch
-480x480 capacitive touch panel**. The emulator here is based on the fMSX 6.0
-ESP32 port from [ESP32 Clone Series](https://github.com/cristianoag/esp32_clones/tree/main/software/esp32_s3_msx).
-This repository adds a board-specific RGB/touch interface and a Bluetooth LE
-keyboard host with on-screen pairing, reconnect and unpair controls.
+The MSX Pocket project is an ESP32-S3 MSX emulator for the **ESP32-4848S040 / Guition-style 4-inch
+480x480 capacitive touch panel**, in the spirit of the Gradiente Expert.
 
-> The board is the [AliExpress 480x480 ESP32-S3 panel](https://www.aliexpress.com/item/1005008797813823.html).
-> It is **not** the Waveshare 4-inch board or the VIEWE 480x480 board; their
-> GPIO maps differ. The connected USB bridge is a CH340, not native ESP32 USB.
+This is an adaptation of the MSX firmware from the
+[ESP32 Clones project](https://github.com/cristianoag/esp32_clones/tree/main/software/esp32_s3_msx)
+to use a new screen. It replaces the
+video output with the square touch panel, and adds a Bluetooth LE keyboard host
+with on-screen pairing, reconnect and unpair controls.
+
+![Render of the Gradiente Expert stand with the monitor and keyboard](hardware/case/preview/expert.png)
+
+
+> **This is a DIY hobby project and is not to be sold.** Build it for yourself,
+> for fun and to keep the MSX alive. It is not affiliated with or endorsed by
+> Gradiente. 
+
+## The Gradiente Expert
+
+The Expert XP-800 was Gradiente's MSX home computer and one of the two MSX
+machines made for the Brazilian market, along with Epcom's Hotbit. It was shown
+at the Informática '85 fair in São Paulo and reached the shops on 1 December
+1985, a week after the Hotbit and in time for Christmas.
+
+Based on the National CF-3000, it looked more like a piece of stereo equipment
+than a computer, with a detached keyboard and two cartridge slots on the front.
+Inside was the usual MSX1 hardware: a Z80A at 3.58 MHz, a TMS9918-family video
+chip, AY-3-8910 sound and 64 KiB of RAM.
+
+The GPC-1 followed in 1987, then the black Expert Plus and DD Plus in 1989, the
+latter with a built-in 3.5-inch floppy drive. Brazilian users hoped for an MSX2
+Expert that never came, and Gradiente ended its MSX line in 1990. Source:
+[Gradiente Expert on Wikipedia](https://en.wikipedia.org/wiki/Gradiente_Expert).
+
+> The board used in this project is the [AliExpress 480x480 ESP32-S3 panel](https://s.click.aliexpress.com/e/_c4pL25P8). 
 
 ## 3D-printable case
 
 A case styled after the Gradiente MBW-12 monitor, with USB-C and microSD on the
-right. These are renders; the case has not been test printed yet. See the
-[print and assembly guide](hardware/case/README.md).
+right. 
 
 | Front | Rear |
 | --- | --- |
@@ -23,9 +47,7 @@ right. These are renders; the case has not been test printed yet. See the
 ![Exploded view of the case](hardware/case/preview/exploded.png)
 
 An optional [Gradiente Expert stand](hardware/case/README.md#expert-stand), with
-no electronics, holds the monitor.
-
-![Gradiente Expert stand with the monitor and keyboard](hardware/case/preview/expert.png)
+no electronics, holds the monitor (shown at the top of this page).
 
 ## Quick start
 
