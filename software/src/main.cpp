@@ -338,7 +338,11 @@ void menu() {
 }
 
 void msxPresent(const uint8_t* pixels, int width, int height, const uint32_t* palette, int stride) {
-  pocket::displayFrame(pixels, width, height, palette, stride);
+  // As on a real MSX monitor: full width, with a thin strip of the MSX border above
+  // and below. 218 of the 240 frame lines, centred on both 192 and 212 line modes.
+  constexpr int First = 5, Lines = 218;
+  if (height < First + Lines) return;
+  pocket::displayFrame(pixels + First * stride, width, Lines, palette, stride);
 }
 void msxPollKeyboard(uint8_t matrix[16]) {
   serialCommands();

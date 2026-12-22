@@ -33,11 +33,11 @@ The core runs on Arduino's loop (core 1); BLE and its GATT callbacks run on
 core 0. Key state and device lists are mutex protected. The UI and touch
 polling stay on the loop/core 1 to avoid sharing the GT911 bus's ISR across
 cores. The LCD DMA and core share PSRAM; frame conversion uses a fixed
-256-color palette and 480x360 display area for the 4:3 MSX image. The
-screen is square, so 60-pixel black bars remain above and below the image.
-The running machine shows no header or footer; those belong to the menu. The
-menu is drawn in the same framebuffer; the next frame restores the game image
-after closing it.
+256-color palette. The picture follows a real MSX on a near-square monitor: it
+fills the full 480-pixel width, with a thin strip of the MSX border above and
+below (218 of the 240 frame lines stretched to 480; a 192-line picture is about
+423 pixels tall). Header and footer belong to the menu. The menu is drawn in the
+same framebuffer; the next frame restores the game image after closing it.
 
 ## Third-party components
 

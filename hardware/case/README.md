@@ -30,11 +30,13 @@ lettering is small; a white paint fill makes it readable.
 You also need four M3 x 10 mm socket head cap screws (DIN 912 style, 2.5 mm
 hex key), glue, and a little 0.2 mm foam tape for the four rear pegs. The heads
 sit just below the back face. The screws cut their own thread into the printed
-bosses, so tighten them only until snug.
+bosses, so tighten them only until snug. If a screw will not start, run a
+2.8 mm drill bit about 10 mm into the hole in `front`; `coupon` has two of the
+same holes to try first.
 
 ## Fit test
 
-Keep the board in its stock shell, including the rear cover. Print
+Keep the board in its stock shell (86 x 86 mm), including the rear cover. Print
 `coupon.stl`, hold the right side of the board in it with the USB-C port
 towards the bottom and the microSD slot towards the top, and check:
 

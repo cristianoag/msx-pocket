@@ -7,23 +7,23 @@
 part = "assembly"; // [assembly, exploded, front, bezel, panel, back, hump, coupon]
 
 /* [Board - check against yours] */
-board = 85;          // square stock shell, width and height
+board = 86;          // square stock shell, width and height
 board_t = 10;        // glass to the back of the stock rear cover
-usb_up = 35;         // port centres, measured from the bottom edge of the board
-button_up = 43.5;
-tf_up = 63;
+usb_up = 35.5;       // port centres, measured from the bottom edge of the board
+button_up = 44;
+tf_up = 63.5;
 port_depth = 7;      // port centres behind the glass
 screen_window = 74;  // visible square; the panel's active area is about 72 x 70
 screen_offset = [0, 0]; // [right, up] if the image is off-centre
 
 /* [Fit] */
-fit = 0.3;
+fit = 0.4;           // clearance around the board, per side
 wall = 2;
 
 /* [Screws: M3 x 10 socket head cap] */
 head_d = 6.2;        // counterbore for the 5.7 mm head
 head_h = 3.2;        // counterbore depth; the head is 3 mm tall
-pilot_d = 2.5;       // the screw cuts its own thread in the front bosses
+pilot_d = 2.8;       // the screw cuts its own thread; printed holes shrink a bit
 
 /* [Labels] */
 brand = "gradiente";
@@ -42,6 +42,7 @@ hump_d = 34;
 bezel_w = 90;
 bezel_h = 84;
 board_z0 = zc - board / 2;
+bay_x = board / 2 + fit; // inner face of the port bay wall
 hy0 = shell_d + plate_t;
 hy1 = hy0 + hump_d;
 seat_y = hy0 - head_h;  // underside of the screw head
@@ -68,13 +69,13 @@ module taper(y0, y1, a, b) hull() {
 
 // ---------------------------------------------------------- front cabinet
 
-module bay(g) translate([44.3 - g, glass_y + 1 - g, 40 - g]) cube([10, 30, 51 + 2 * g]);
+module bay(g) translate([bay_x + 1.5 - g, glass_y + 1 - g, 40 - g]) cube([10, 30, 51 + 2 * g]);
 
 // Inner wall of the port bay. Its underside is a 45 degree ramp so that it
 // prints without support and clears the screen surround.
 module bay_liner() intersection() {
     translate([0, 0, 38.5]) linear_extrude(54)
-        polygon([[42.8, 7.2], [48, 2], [52, 2], [52, shell_d], [42.8, shell_d]]);
+        polygon([[bay_x, 50 - bay_x], [48, 2], [52, 2], [52, shell_d], [bay_x, shell_d]]);
     ext(0.8, shell_d) outline();
 }
 
@@ -151,7 +152,11 @@ module front() {
         ext(-1, wall + 0.01) at(zc) rrect(bezel_w, bezel_h, 1.5);
         bay(0);
         ports();
-        for (b = bosses_xz) ext(pad_y - 10, pad_y + 1) at(b[1], b[0]) circle(d = pilot_d);
+        for (b = bosses_xz) {
+            ext(pad_y - 10, pad_y + 1) at(b[1], b[0]) circle(d = pilot_d);
+            translate([b[0], pad_y - 1, b[1]]) rotate([-90, 0, 0]) // lead-in
+                cylinder(d1 = pilot_d, d2 = 3.4, h = 1.01);
+        }
         front_details();
     }
 }

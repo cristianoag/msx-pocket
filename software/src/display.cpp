@@ -103,9 +103,7 @@ void displayError(const char* message) {
 }
 
 void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* palette, int stride) {
-  if (!pixels || !palette || width != 256 || height != 240 || stride < width) return;
-  // The running machine has no header or footer, only black 4:3 letterbox bars.
-  if (!paletteReady) { rect(0, 0, 480, 60, 0); rect(0, 420, 480, 60, 0); }
+  if (!pixels || !palette || width != 256 || height <= 0 || height > 240 || stride < width) return;
   if (!paletteReady || memcmp(palette, oldPalette, sizeof(oldPalette))) {
     for (unsigned i = 0; i < 256; ++i) {
       const uint32_t c = palette[i];
@@ -119,8 +117,8 @@ void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* 
     const uint8_t* source = pixels + y * stride;
     for (int x = 0; x < width; ++x) converted[x] = colors[source[x]];
     for (int x = 0; x < 480; ++x) rows[x] = converted[(x * 256) / 480];
-    const int top = 60 + y * 3 / 2;
-    const int bottom = 60 + (y + 1) * 3 / 2;
+    const int top = y * 480 / height;
+    const int bottom = (y + 1) * 480 / height;
     for (int line = top; line < bottom; ++line)
       memcpy(fb + line * 480, rows, 480 * sizeof(uint16_t));
   }
