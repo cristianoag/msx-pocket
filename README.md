@@ -39,10 +39,10 @@ Expert that never came, and Gradiente ended its MSX line in 1990. Source:
 | --- | --- | --- |
 | 1 | ESP32-S3 4-inch 480x480 capacitive touch board (ESP32-4848S040) | [AliExpress](https://s.click.aliexpress.com/e/_c4pL25P8) |
 | 1 | 8 Ω 2 W mini speaker with 1.25 mm 2-pin plug, for sound (sold in packs of 2 or 4) | [AliExpress](https://s.click.aliexpress.com/e/_c4XmQ3GQ) |
+| 4 | M3 x 10 mm Phillips countersunk self-tapping screw, for the monitor case (choose the 3 x 10 mm option) | [AliExpress](https://s.click.aliexpress.com/e/_c4quCj0W) |
 
 Plug the speaker into the board's speaker socket (P7), not the battery socket
-(P6), which uses the same connector. The screws for the case are listed in the
-[case notes](hardware/case/README.md).
+(P6), which uses the same connector.
 
 ## 3D-printable case
 

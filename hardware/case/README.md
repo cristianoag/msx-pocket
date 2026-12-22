@@ -27,12 +27,11 @@ Apart from the optional bezel support, no supports are needed. Suggested
 settings: 0.4 mm nozzle, 0.16 mm layers, 3 perimeters, 15% infill. The top
 lettering is small; a white paint fill makes it readable.
 
-You also need four M3 x 10 mm socket head cap screws (DIN 912 style, 2.5 mm
-hex key), glue, and a little 0.2 mm foam tape for the four rear pegs. The heads
-sit just below the back face. The screws cut their own thread into the printed
-bosses, so tighten them only until snug. If a screw will not start, run a
-2.8 mm drill bit about 10 mm into the hole in `front`; `coupon` has two of the
-same holes to try first.
+You also need four M3 x 10 mm countersunk self-tapping screws, glue, and a
+little 0.2 mm foam tape for the four rear pegs. The screws cut their own thread
+into the printed bosses, so tighten them only until snug. If a screw will not
+start, run a 2.8 mm drill bit about 10 mm into the hole in `front`; `coupon`
+has two of the same holes to try first.
 
 ## Fit test
 

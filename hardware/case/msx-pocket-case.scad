@@ -20,9 +20,7 @@ screen_offset = [0, 0]; // [right, up] if the image is off-centre
 fit = 0.4;           // clearance around the board, per side
 wall = 2;
 
-/* [Screws: M3 x 10 socket head cap] */
-head_d = 6.2;        // counterbore for the 5.7 mm head
-head_h = 3.2;        // counterbore depth; the head is 3 mm tall
+/* [Screws: M3 x 10 countersunk] */
 pilot_d = 2.8;       // the screw cuts its own thread; printed holes shrink a bit
 
 /* [Labels] */
@@ -45,8 +43,6 @@ board_z0 = zc - board / 2;
 bay_x = board / 2 + fit; // inner face of the port bay wall
 hy0 = shell_d + plate_t;
 hy1 = hy0 + hump_d;
-seat_y = hy0 - head_h;  // underside of the screw head
-pad_y = seat_y - 2;     // front bosses meet the back plate pads here
 bosses_xz = [[-45, 5], [45, 5], [-45, 103], [45, 103]];
 panel_pts = [[-24, 13], [47, 13], [47, 3], [-17, 3]];
 
@@ -80,12 +76,12 @@ module bay_liner() intersection() {
 }
 
 // Screw boss profile, webbed into the nearest corner
-module boss_2d(b, d) {
+module boss_blank(b, grow = 0) {
     cx = b[0] > 0 ? 47.6 : -47.6;
     cz = b[1] > H / 2 ? 105.6 : 2.4;
-    hull() {
-        at(b[1], b[0]) circle(d = d);
-        at(cz, cx) square(1, center = true);
+    ext(1.9, shell_d + grow) hull() {
+        at(b[1], b[0]) circle(d = 6 + 2 * grow);
+        at(cz, cx) square(1 + 2 * grow, center = true);
     }
 }
 
@@ -146,15 +142,15 @@ module front() {
                 ext(wall, shell_d + 1) outline(wall);
             }
             bay_liner();
-            for (b = bosses_xz) ext(1.9, pad_y) boss_2d(b, 6);
+            for (b = bosses_xz) boss_blank(b);
             locators();
         }
         ext(-1, wall + 0.01) at(zc) rrect(bezel_w, bezel_h, 1.5);
         bay(0);
         ports();
         for (b = bosses_xz) {
-            ext(pad_y - 10, pad_y + 1) at(b[1], b[0]) circle(d = pilot_d);
-            translate([b[0], pad_y - 1, b[1]]) rotate([-90, 0, 0]) // lead-in
+            ext(shell_d - 10, shell_d + 1) at(b[1], b[0]) circle(d = pilot_d);
+            translate([b[0], shell_d - 1, b[1]]) rotate([-90, 0, 0]) // lead-in
                 cylinder(d1 = pilot_d, d2 = 3.4, h = 1.01);
         }
         front_details();
@@ -207,20 +203,16 @@ module back() {
                     outline(wall + 0.25);
                     outline(wall + 1.45);
                 }
+                for (b = bosses_xz) boss_blank(b, 0.3);
                 translate([40, shell_d - 2, 37]) cube([20, 2, 57]);
-            }
-            // Pads that give the recessed screw heads something to clamp
-            for (b = bosses_xz) ext(pad_y, shell_d + 0.01) intersection() {
-                boss_2d(b, 7.6);
-                outline(wall + 0.25);
             }
             // Pegs that hold the stock rear cover (leave room for 0.2 mm of foam)
             for (x = [-36.5, 36.5], z = [board_z0 + 6, board_z0 + board - 6])
                 ext(glass_y + board_t + 0.2, shell_d + 0.01) at(z, x) circle(d = 6);
         }
         for (b = bosses_xz) translate([b[0], 0, b[1]]) {
-            translate([0, pad_y - 1, 0]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 10);
-            translate([0, seat_y, 0]) rotate([-90, 0, 0]) cylinder(d = head_d, h = head_h + 0.01);
+            translate([0, shell_d - 3, 0]) rotate([-90, 0, 0]) cylinder(d = 3.4, h = 10);
+            translate([0, hy0 - 1.7, 0]) rotate([-90, 0, 0]) cylinder(d1 = 3.4, d2 = 6.4, h = 1.71);
         }
         ext(shell_d - 3, hy0 + 1) at(53) rrect(60, 48, 6); // opening into the hump
         ext(hy0 - 0.8, hy0 + 1) difference() {             // groove for the hump
