@@ -90,3 +90,10 @@ if __name__ == "__main__":
         sys.exit(1)
 else:
     fetch()
+
+if "env" in globals():
+    # Keep local directories (and the user name) out of distributed binaries.
+    for variable, label in (("PROJECT_CORE_DIR", "platformio"), ("PROJECT_DIR", "software")):
+        path = env.subst("$" + variable)
+        for prefix in {path, path.replace("\\", "/")}:
+            env.Append(CCFLAGS=["-ffile-prefix-map=%s=%s" % (prefix, label)])

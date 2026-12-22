@@ -12,6 +12,7 @@ software/src/MsxAudioProfiles.h
 software/src/MsxPlatform.h
 software/.reference-state.json
 *.bin
+!firmware/*.bin
 *.rom
 *.ROM
 *.dsk

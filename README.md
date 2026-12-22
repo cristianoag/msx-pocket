@@ -60,6 +60,9 @@ no electronics, holds the monitor (shown at the top of this page).
 
 ## Quick start
 
+To flash the board without building anything, use the ready-made
+[firmware](firmware/README.md), then continue from step 3.
+
 1. Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html) and Python 3.
 2. From this repository, run:
 
@@ -93,6 +96,7 @@ no electronics, holds the monitor (shown at the top of this page).
 
 ## Documentation
 
+- [Flash the ready-made firmware](firmware/README.md)
 - [Build, flash and troubleshooting](docs/build.md)
 - [Hardware and pin mapping](docs/hardware.md)
 - [3D-printable MBW-12 style case](hardware/case/README.md)

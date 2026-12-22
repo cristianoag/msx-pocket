@@ -4,9 +4,6 @@ A small desktop case for the ESP32-4848S040 4-inch panel, styled after the
 Gradiente MBW-12 monitor of the Expert MSX. USB-C and microSD are on the right
 (seen from the front). Overall size is about 100 x 108 x 59 mm.
 
-> **Not yet test printed.** Board and port dimensions come from listing photos
-> and a [community enclosure](https://github.com/artur-safonov/routine-controller-enclosure)
-> measured on a real board. Print the coupon first.
 
 ![Front](preview/front.png)
 ![Rear](preview/rear.png)
