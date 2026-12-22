@@ -10,6 +10,18 @@ keyboard host with on-screen pairing, reconnect and unpair controls.
 > It is **not** the Waveshare 4-inch board or the VIEWE 480x480 board; their
 > GPIO maps differ. The connected USB bridge is a CH340, not native ESP32 USB.
 
+## 3D-printable case
+
+A case styled after the Gradiente MBW-12 monitor, with USB-C and microSD on the
+right. These are renders; the case has not been test printed yet. See the
+[print and assembly guide](hardware/case/README.md).
+
+| Front | Rear |
+| --- | --- |
+| ![Front view of the case](hardware/case/preview/front.png) | ![Rear view of the case](hardware/case/preview/rear.png) |
+
+![Exploded view of the case](hardware/case/preview/exploded.png)
+
 ## Quick start
 
 1. Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html) and Python 3.
