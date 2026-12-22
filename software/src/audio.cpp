@@ -17,6 +17,8 @@ bool audioBegin() {
   config.dma_buf_count = 4; config.dma_buf_len = 256;
   config.use_apll = false; config.tx_desc_auto_clear = true;
   i2s_pin_config_t pins = {};
+  // A zeroed field would put the master clock on GPIO0, a red data line of the LCD.
+  pins.mck_io_num = I2S_PIN_NO_CHANGE;
   pins.bck_io_num = 1; pins.ws_io_num = 2; pins.data_out_num = 40;
   pins.data_in_num = -1;
   esp_err_t err = i2s_driver_install(I2S_NUM_0, &config, 0, nullptr);

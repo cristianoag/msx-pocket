@@ -94,9 +94,10 @@ no electronics, holds the monitor (shown at the top of this page).
 ## Scope and status
 
 MSX1, MSX2 and MSX2+ use the reference fMSX core. The board adapter provides
-RGB output, GT911 touch, SD card media and Bluetooth LE HID input. The onboard
-optional audio output is disabled by default because its pins overlap the
-relay outputs; see [hardware](docs/hardware.md). The project does not add USB
+RGB output, GT911 touch, SD card media and Bluetooth LE HID input. Sound plays
+through the board's amplifier once a speaker is connected; its pins are shared
+with the relay outputs, so read [hardware](docs/hardware.md#audio-and-relays)
+before flashing a board with relays. The project does not add USB
 keyboard support: this board's USB-C data is connected to CH340, and GPIO19/20
 are already used for touch and LCD. The ESP32-S3 supports BLE, not Bluetooth
 Classic; USB-dongle-only or Classic-only keyboards are not supported.

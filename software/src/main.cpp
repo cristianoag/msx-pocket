@@ -133,7 +133,7 @@ void refresh() {
     snprintf(bios, sizeof(bios), "BIOS: %s", config.bios);
     snprintf(rom, sizeof(rom), "Cartridge: %s", config.rom[0] ? strrchr(config.rom, '/') ? strrchr(config.rom, '/') + 1 : config.rom : "none");
     snprintf(model, sizeof(model), "Machine / RAM: MSX%s / %d KiB", config.model == 0 ? "1" : config.model == 1 ? "2" : "2+", config.ram * 16);
-    snprintf(audio, sizeof(audio), "Audio: %s (relay conflict)", audioEnabled ? "ON" : "OFF");
+    snprintf(audio, sizeof(audio), "Audio: %s", audioEnabled ? "ON" : "OFF");
     snprintf(storage, sizeof(storage), "%s | %s", pocket::storageReady() ? "SD OK" : "SD: tap to retry", touchStatus);
     lines[0] = boot; lines[1] = "Bluetooth keyboard"; lines[2] = bios; lines[3] = rom;
     lines[4] = model; lines[5] = audio; lines[6] = running ? "Stop emulator / return" : storage; count = 7;
@@ -227,7 +227,10 @@ void choose(int index) {
       case 2: page = Bios; selected = 0; break;
       case 3: openBrowser(); break;
       case 4: page = Model; selected = 0; break;
-      case 5: if (audioEnabled) { pocket::audioStop(); audioEnabled = false; } else audioEnabled = pocket::audioBegin(); break;
+      case 5:
+        if (audioEnabled) { pocket::audioStop(); audioEnabled = false; } else audioEnabled = pocket::audioBegin();
+        config.audio = audioEnabled; saveConfig();
+        break;
       case 6:
         if (running) exitRequested = true;
         else if (!pocket::storageReady()) pocket::storageBegin();
@@ -366,6 +369,7 @@ void setup() {
   if (pocket::touchBegin()) snprintf(touchStatus, sizeof(touchStatus), "Touch OK");
   pocket::storageBegin();
   pocket::configLoad(config);
+  if (config.audio) audioEnabled = pocket::audioBegin();
   pocket::bluetoothBegin();
   // Power on straight into the MSX; the menu appears only if it cannot boot.
   bootRequested = biosReady();

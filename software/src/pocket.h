@@ -7,7 +7,7 @@
 namespace pocket {
 struct Device { char name[40]; char address[18]; uint8_t type; int8_t rssi; uint8_t kind; };
 struct Point { int x; int y; bool down; };
-struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[256] = {}; };
+struct Config { int model = 0; int ram = 4; bool audio = true; char bios[64] = "/sdcard/msx/bios"; char rom[256] = {}; };
 
 bool displayBegin();
 void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected,

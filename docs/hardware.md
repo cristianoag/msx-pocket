@@ -25,7 +25,7 @@
 | Touch SDA / SCL | 19 / 45 | GT911; firmware probes 0x5D then 0x14; no reset/interrupt GPIO |
 | microSD CS / SCK / MOSI / MISO | 42 / 48 / 47 / 41 | SPI mode, not SDMMC; mounted at 1 MHz after display init (4 MHz reads failed on the tested board) |
 | UART TX / RX | 43 / 44 | CH340 USB-C; serial 115200 |
-| Optional I2S BCLK / LRCLK / DATA | 1 / 2 / 40 | Also relay 3 / relay 2 / relay 1; see below |
+| Audio I2S BCLK / LRCLK / DATA | 1 / 2 / 40 | Also relay 3 / relay 2 / relay 1; see below |
 
 The board's LCD and touch resets are shared RC power-on resets, not ESP32
 GPIOs. Native USB pins GPIO19/20 are used by the panel/touch and USB-C is
@@ -33,14 +33,21 @@ connected only to the CH340; firmware therefore uses BLE for keyboards.
 
 ## Audio and relays
 
-Audio is **off by default**. The optional I2S output is 22050 Hz mono copied
-to both channels. GPIO1/2/40 share the relay outputs; relay variants typically
-have zero-ohm links fitted for relays, and audio requires moving those links
-to the amplifier pads. Do not enable audio if relays or an attached load are
-present. The firmware does not implement relay control and the menu option
-explicitly warns about the pin conflict. Use a board with the documented
-audio links fitted and an NS4168 amplifier if sound is required. No audio
-hardware validation is implied by a successful build.
+Audio is **on by default** and the choice made in the menu is saved. Output is
+22050 Hz mono I2S, copied to both channels, into the on-board NS4168 amplifier.
+To hear it:
+
+- The three 0 Ω links must be on R21-R23. Vendor boards can ship with them on
+  R25-R27 for relays; see the
+  [vendor note](https://github.com/guitionofficial/ESP32-series/blob/master/4.0inch_ESP32-4848S040/4.0inch_ESP32-4848S040/1-Demo/Operating%20instructions/Operating%20instructions.txt).
+- Connect a small 4 or 8 Ω speaker to the board's speaker connector.
+
+GPIO1/2/40 are shared with the relay outputs. **On a board with relays, keep
+audio off and nothing connected to the relay terminals** before flashing: the
+audio signals would switch the relays. The firmware does not control relays.
+
+The I2S master clock must stay unassigned (`I2S_PIN_NO_CHANGE`). Its default of
+GPIO0 is the panel's most significant red line and corrupts the picture.
 
 ## Flash and serial
 

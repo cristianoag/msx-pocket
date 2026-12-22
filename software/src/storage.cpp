@@ -70,6 +70,7 @@ void configLoad(Config& config) {
   if (!prefs.begin("msxpocket", false)) return;
   config.model = prefs.getInt("model", config.model);
   config.ram = prefs.getInt("ram", config.ram);
+  config.audio = prefs.getBool("audio", config.audio);
   char bios[64] = {}, rom[256] = {};
   if (prefs.isKey("bios") && prefs.getString("bios", bios, sizeof(bios))) snprintf(config.bios, sizeof(config.bios), "%s", bios);
   if (prefs.isKey("rom") && prefs.getString("rom", rom, sizeof(rom))) snprintf(config.rom, sizeof(config.rom), "%s", rom);
@@ -81,6 +82,7 @@ void configSave(const Config& config) {
   Preferences prefs;
   if (!prefs.begin("msxpocket", false)) { Serial.println("Settings: cannot open NVS"); return; }
   prefs.putInt("model", config.model); prefs.putInt("ram", config.ram);
+  prefs.putBool("audio", config.audio);
   prefs.putString("bios", config.bios); prefs.putString("rom", config.rom);
   prefs.end();
 }
