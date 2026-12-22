@@ -3,7 +3,7 @@
 #include <stddef.h>
 
 namespace pocket {
-struct Device { char name[40]; char address[18]; uint8_t type; int8_t rssi; };
+struct Device { char name[40]; char address[18]; uint8_t type; int8_t rssi; uint8_t kind; };
 struct Point { int x; int y; bool down; };
 struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[128] = {}; };
 
@@ -25,6 +25,7 @@ void bluetoothStop();
 void bluetoothConnect(unsigned index);
 void bluetoothForget();
 void bluetoothReconnect();
+void bluetoothCommand(const char* command);
 bool bluetoothConnected();
 bool bluetoothScanning();
 const char* bluetoothStatus();

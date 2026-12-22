@@ -32,7 +32,8 @@ keyboard host with on-screen pairing, reconnect and unpair controls.
    **No BIOS or games are bundled.**
 4. On the screen choose **Bluetooth keyboard > Scan for keyboards**. Put your
    keyboard in Bluetooth pairing mode, disconnect it from your PC/phone if it
-   reconnects there, then tap its name. A saved keyboard reconnects at boot;
+   reconnects there, then tap its name. The scan also lists unnamed BLE
+   devices; use **More keyboards** to page through results. A saved keyboard reconnects at boot;
    **Forget / unpair keyboard** removes it. See [Bluetooth pairing](docs/bluetooth.md).
 5. Choose **Boot MSX**. F12 or touching the top/bottom edge opens the menu.
    The screen works without a keyboard, including pairing and file selection.

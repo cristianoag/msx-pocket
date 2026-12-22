@@ -34,6 +34,17 @@ void report(const char* message) {
   snprintf(errorText, sizeof(errorText), "%s", message);
   Serial.printf("MSX: %s\n", message);
 }
+void serialCommands() {
+  static char line[64];
+  static unsigned length = 0;
+  while (Serial.available()) {
+    const char c = static_cast<char>(Serial.read());
+    if (c == '\r' || c == '\n') {
+      if (length) { line[length] = 0; pocket::bluetoothCommand(line); length = 0; }
+    } else if (length + 1 < sizeof(line)) line[length++] = c;
+    else length = 0;
+  }
+}
 int hit(const pocket::Point& point) {
   if (!point.down || point.x < 24 || point.x > 456 || point.y < 102 || point.y >= 424) return -1;
   return (point.y - 102) / 46;
@@ -163,6 +174,7 @@ void menu() {
   bool dirty = true;
   unsigned last = millis();
   while (true) {
+    serialCommands();
     if (dirty || millis() - last > 500) { refresh(); dirty = false; last = millis(); }
     if (errorText[0]) {
       pocket::displayError(errorText);
@@ -202,6 +214,7 @@ void msxPresent(const uint8_t* pixels, int width, int height, const uint32_t* pa
   pocket::displayFrame(pixels, width, height, palette, stride);
 }
 void msxPollKeyboard(uint8_t matrix[16]) {
+  serialCommands();
   pocket::bluetoothMatrix(matrix);
   if (pocket::bluetoothMenu() == 69) {
     pocket::bluetoothClear(); pocket::displayClear(); menu();

@@ -1,5 +1,6 @@
 #include "keyboard.h"
 #include "menu.h"
+#include "bluetooth.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -57,5 +58,21 @@ int main() {
   assert(changes.full);
   menu.clear();
   assert(menu.update("Bluetooth", "Scanning", updated, 1, 0).full);
+  assert(pocket::legacyConnectable(0));
+  assert(pocket::legacyConnectable(1));
+  assert(pocket::legacyConnectable(4));
+  assert(!pocket::legacyConnectable(2));
+  assert(!pocket::legacyConnectable(3));
+  assert(pocket::candidateRank(true, 0, "") == 3);
+  assert(pocket::candidateRank(false, 0x03c1, "") == 3);
+  assert(pocket::candidateRank(false, 0, "Magic Keyboard") == 2);
+  assert(pocket::candidateRank(false, 0, "BT KBD") == 2);
+  assert(pocket::candidateRank(false, 0, "Phone") == 1);
+  assert(pocket::candidateRank(false, 0, "") == 0);
+  const uint8_t ranks[] = {3, 1, 0};
+  assert(pocket::candidateReplacement(ranks, 3, 2) == 2);
+  assert(pocket::candidateReplacement(ranks, 3, 0) == -1);
+  assert(pocket::candidatePosition(ranks, 3, 3) == 1);
+  assert(pocket::candidatePosition(ranks, 3, 0) == 3);
   std::cout << "Portable keyboard and display tests passed\n";
 }

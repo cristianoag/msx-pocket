@@ -4,26 +4,33 @@
 
 1. Power the board and wait for the touch menu.
 2. Select **Bluetooth keyboard** and then **Scan for keyboards**. Scanning
-   takes eight seconds and shows up to 12 HID/BLE keyboard candidates.
+   takes 15 seconds and shows up to 32 connectable BLE devices. HID and
+   keyboard-named devices are listed first. Use **More keyboards / next page**
+   to see additional results.
 3. Put the keyboard into its Bluetooth **pairing mode**. Disconnect/unpair it
    from your PC or phone if it automatically reconnects there.
 4. Tap the keyboard name. The display shows connecting, pairing and ready
-   statuses. BLE devices must advertise the HID service (`0x1812`) or have
-   `keyb` in their name to be offered in the list.
+   statuses. It accepts standard BLE advertisements, shortened names and
+   devices that do not advertise the HID service (`0x1812`). Other named
+   devices may appear too; after connecting, the emulator verifies HID
+   support and reports an error if it is absent.
 5. If the keyboard displays a numeric PIN, enter it on the touchscreen using
    the digit row and **Submit PIN**, or use a previously connected keyboard.
    If the board and keyboard both display a PIN, compare them and select
    **Yes, PIN matches** only when identical.
 6. Once connected, the address and name are stored in NVS; future boots attempt
    to reconnect automatically. Use **Reconnect saved keyboard** to retry
-   manually. **Forget / unpair keyboard** removes the saved device and bond.
+   manually. The address is also saved after secure pairing, even if the
+   keyboard ends the link to finish pairing; the board retries automatically.
+   **Forget / unpair keyboard** removes the saved device and bond.
 
 ## Keyboard behavior
 
 - BLE HID boot keyboard reports (8 bytes) and report-ID-prefixed reports
   (ID 1 followed by 8 bytes) are supported. The host subscribes to the HID
   keyboard input report (`2A4D`) and, when available, the general report
-  (`2A22`); it requests report protocol when supported.
+  (`2A22`). It requests boot protocol when the boot report exists and report
+  protocol when only the general report is available.
 - F12 opens the menu; Up/Down, Enter and Escape navigate it.
 - Shift, Ctrl, Graph (left Alt), Code (right Alt), letters, digits, function
   keys and arrows map to the MSX matrix. F6-F10 map to Shift+F1-F5. F11 maps
@@ -36,3 +43,11 @@
 - The displayed Bluetooth status and serial `Bluetooth:` messages distinguish
   scan, connection, service/subscription and pairing failures. A failed
   connection retries for about two minutes, then waits for a manual action.
+- Serial diagnostics (115200 baud): `bt scan`, `bt devices`,
+  `bt connect <number>` (1-based from `bt devices`), and `bt forget`.
+  Every discoverable device is logged with its name, address and signal
+  strength, including devices whose names arrive in a scan response.
+- If the keyboard is currently connected to Windows or an iPhone, switch off
+  Bluetooth on those devices or use the keyboard's dedicated pairing shortcut
+  to make it discoverable by the board. A keyboard already connected to
+  another host may stop advertising entirely.
