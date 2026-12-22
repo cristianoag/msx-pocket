@@ -22,6 +22,11 @@ right. These are renders; the case has not been test printed yet. See the
 
 ![Exploded view of the case](hardware/case/preview/exploded.png)
 
+An optional [Gradiente Expert stand](hardware/case/README.md#expert-stand), with
+no electronics, holds the monitor.
+
+![Gradiente Expert stand with the monitor and keyboard](hardware/case/preview/expert.png)
+
 ## Quick start
 
 1. Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html) and Python 3.
