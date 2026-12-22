@@ -1,8 +1,8 @@
 # MSX Pocket
 
 An ESP32-S3 MSX emulator for the **ESP32-4848S040 / Guition-style 4-inch
-480x480 capacitive touch panel**. The emulator is based on the fMSX 6.0
-ESP32 port from [the supplied reference project](https://github.com/cristianoag/esp32_clones/tree/main/software/esp32_s3_msx).
+480x480 capacitive touch panel**. The emulator here is based on the fMSX 6.0
+ESP32 port from [ESP32 Clone Series](https://github.com/cristianoag/esp32_clones/tree/main/software/esp32_s3_msx).
 This repository adds a board-specific RGB/touch interface and a Bluetooth LE
 keyboard host with on-screen pairing, reconnect and unpair controls.
 
