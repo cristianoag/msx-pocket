@@ -1,0 +1,47 @@
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+
+namespace pocket {
+struct Device { char name[40]; char address[18]; uint8_t type; int8_t rssi; };
+struct Point { int x; int y; bool down; };
+struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[128] = {}; };
+
+bool displayBegin();
+void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected);
+void displayText(const char* title, const char* const* lines, unsigned count);
+void displayError(const char* text);
+void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* palette, int stride);
+void displayClear();
+bool touchBegin();
+Point touchPoint();
+bool storageBegin();
+bool storageReady();
+void storageList(const char* directory, char names[][64], unsigned capacity, unsigned& count);
+bool storageFile(const char* path);
+bool bluetoothBegin();
+void bluetoothScan();
+void bluetoothStop();
+void bluetoothConnect(unsigned index);
+void bluetoothForget();
+void bluetoothReconnect();
+bool bluetoothConnected();
+bool bluetoothScanning();
+const char* bluetoothStatus();
+unsigned bluetoothCount();
+bool bluetoothDevice(unsigned index, Device& device);
+void bluetoothMatrix(uint8_t matrix[16]);
+uint8_t bluetoothMenu();
+void bluetoothClear();
+void bluetoothPasskey(uint32_t key);
+void bluetoothConfirm(bool accept);
+bool bluetoothNeedsPasskey();
+bool bluetoothHasSaved();
+uint32_t bluetoothPasskeyValue();
+bool bluetoothConfirmRequested();
+bool audioBegin();
+void audioSubmit(const int16_t* data, unsigned count);
+void audioStop();
+void configLoad(Config& config);
+void configSave(const Config& config);
+}

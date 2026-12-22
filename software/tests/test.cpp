@@ -1,0 +1,41 @@
+#include "keyboard.h"
+#include <cassert>
+#include <cstring>
+#include <iostream>
+
+int main() {
+  pocket::KeyState keys;
+  assert(keys.matrix[0] == 0xff);
+  const uint8_t a[] = {0, 0, 4, 0, 0, 0, 0, 0};
+  assert(keys.report(a, sizeof(a)));
+  assert(keys.matrix[2] == 0xbf);
+  assert(keys.matrix[6] == 0xff);
+  const uint8_t modifiers[] = {0x22 | 0x11 | 0x04 | 0x40, 0, 0, 0, 0, 0, 0, 0};
+  assert(keys.report(modifiers, sizeof(modifiers)));
+  assert(keys.matrix[6] == 0xe8);
+  const uint8_t f6[] = {0, 0, 63, 0, 0, 0, 0, 0};
+  assert(keys.report(f6, sizeof(f6)));
+  assert(keys.matrix[6] == 0xde);
+  assert(keys.takeMenu() == 0);
+  const uint8_t f12[] = {0, 0, 69, 0, 0, 0, 0, 0};
+  assert(keys.report(f12, sizeof(f12)));
+  assert(keys.takeMenu() == 69);
+  assert(keys.report(f12, sizeof(f12)));
+  assert(keys.takeMenu() == 0);
+  assert(!keys.report(a, 7));
+  assert(!keys.report(nullptr, 8));
+  const uint8_t rollover[] = {0, 0, 1, 0, 0, 0, 0, 0};
+  assert(!keys.report(rollover, sizeof(rollover)));
+  const uint8_t id[] = {1, 0, 0, 4, 0, 0, 0, 0, 0};
+  assert(pocket::keyboardReport(id, sizeof(id)));
+  assert(pocket::reportBytes(id, sizeof(id)) == id + 1);
+  assert(pocket::keyboardReport(a, sizeof(a)));
+  assert(pocket::reportBytes(a, sizeof(a)) == a);
+  keys.clear();
+  assert(keys.matrix[2] == 0xff);
+  assert(pocket::isKeyboardName("Bluetooth KEYBOARD 123"));
+  assert(!pocket::isKeyboardName("Headphones"));
+  assert(pocket::videoScale(0, 480) == 0);
+  assert(pocket::videoScale(255, 480) == 478);
+  std::cout << "Portable keyboard and display tests passed\n";
+}
