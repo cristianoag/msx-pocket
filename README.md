@@ -42,6 +42,7 @@ keyboard host with on-screen pairing, reconnect and unpair controls.
 
 - [Build, flash and troubleshooting](docs/build.md)
 - [Hardware and pin mapping](docs/hardware.md)
+- [3D-printable MBW-12 style case](hardware/case/README.md)
 - [Bluetooth keyboard pairing and controls](docs/bluetooth.md)
 - [BIOS, cartridges and machine settings](docs/media.md)
 - [Architecture and reference attribution](docs/architecture.md)
