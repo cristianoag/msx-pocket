@@ -54,7 +54,10 @@ no electronics, holds the monitor.
    reconnects there, then tap its name. The scan also lists unnamed BLE
    devices; use **More keyboards** to page through results. A saved keyboard reconnects at boot;
    **Forget / unpair keyboard** removes it. See [Bluetooth pairing](docs/bluetooth.md).
-5. Choose **Boot MSX**. F12 or touching the top/bottom edge opens the menu.
+5. The MSX boots on its own at power-on. Touch anywhere (or press F12) to open
+   the menu; after 5 seconds without a touch or key press it closes and the MSX
+   screen returns. The menu stays up only when the MSX cannot boot, for example
+   when the BIOS files are missing, and its bottom line says why.
    The screen works without a keyboard, including pairing and file selection.
 
 ## Documentation

@@ -2,7 +2,7 @@
 
 ## Pairing
 
-1. Power the board and wait for the touch menu.
+1. Power the board. The MSX boots; touch the screen to open the menu.
 2. Select **Bluetooth keyboard** and then **Scan for keyboards**. Scanning
    takes 15 seconds and shows up to 32 connectable BLE devices. HID and
    keyboard-named devices are listed first. Use **More keyboards / next page**
@@ -34,7 +34,9 @@
 - Keyboards send keystrokes only over an encrypted link, so the board encrypts
   every connection, including reconnects of a bonded keyboard, before
   subscribing.
-- F12 opens the menu; Up/Down, Enter and Escape navigate it.
+- F12 opens the menu; Up/Down, Enter and Escape navigate it. The menu closes
+  after 5 seconds without a touch or key press, except during a Bluetooth scan
+  or PIN entry. Reopening it during a game returns to the same page.
 - Shift, Ctrl, Graph (left Alt), Code (right Alt), letters, digits, function
   keys and arrows map to the MSX matrix. F6-F10 map to Shift+F1-F5. F11 maps
   to MSX Select. Caps Lock and keypad keys are also mapped.

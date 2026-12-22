@@ -9,6 +9,9 @@ namespace {
 using pocket::Config;
 Config config;
 bool running = false, exitRequested = false, bootRequested = false, audioEnabled = false;
+// Stops the idle timer from retrying a boot that just failed.
+bool bootFailed = false;
+constexpr uint32_t MenuIdleMs = 5000;
 char errorText[512] = {};
 char touchStatus[70] = "Touch unavailable";
 constexpr unsigned RomsPerPage = 5;
@@ -96,6 +99,7 @@ void turnPage(int step) {
   const unsigned pages = pocket::pageCount(romItems(), RomsPerPage);
   romPage = (romPage + pages + step) % pages;
 }
+void saveConfig() { bootFailed = false; pocket::configSave(config); }
 void selectCartridge(const std::string& path) {
   if (!path.empty()) {
     if (path.size() >= sizeof(config.rom)) { report("Cartridge path is too long; shorten the file or folder names."); return; }
@@ -103,7 +107,7 @@ void selectCartridge(const std::string& path) {
     if (!MsxValidateCartridge(path.c_str(), error, sizeof(error))) { report(error); return; }
   }
   snprintf(config.rom, sizeof(config.rom), "%s", path.c_str());
-  pocket::configSave(config);
+  saveConfig();
   page = Home; selected = 0;
   // A cartridge change needs a cold boot of the running machine.
   if (running) { exitRequested = true; bootRequested = true; }
@@ -203,7 +207,12 @@ void refresh() {
   for (unsigned i = 0; i < 7; ++i) rowEnabled[i] = i < count && lines[i][0];
   if (placeholder) rowEnabled[1] = false;
   if (selected < 0 || selected >= 7 || !rowEnabled[selected]) selected = 0;
-  pocket::displayMenu(title, status, lines, count, selected);
+  const char* footer = "MSX starts after 5 s idle";
+  if (running) footer = "F12 or 5 s idle: back to MSX";
+  else if (bootFailed) footer = "Boot failed: check the settings";
+  else if (!pocket::storageReady()) footer = "Cannot boot: SD card not detected";
+  else if (!biosReady()) footer = "Cannot boot: BIOS files missing";
+  pocket::displayMenu(title, status, lines, count, selected, footer);
 }
 void choose(int index) {
   if (index < 0) return;
@@ -213,7 +222,7 @@ void choose(int index) {
       case 0:
         if (running) return;
         if (!biosReady()) { report("Missing BIOS. Copy your own BIOS into the selected SD directory."); return; }
-        bootRequested = true; return;
+        bootFailed = false; bootRequested = true; return;
       case 1: page = Bluetooth; selected = 0; break;
       case 2: page = Bios; selected = 0; break;
       case 3: openBrowser(); break;
@@ -235,7 +244,7 @@ void choose(int index) {
   } else if (page == Bios) {
     const char* paths[] = {"/sdcard/msx/bios", "/sdcard/msx/bios/expert", "/sdcard/msx/bios/hotbit",
                            "/sdcard/msx/bios/fs-a1f", "/sdcard/msx/bios/fs-a1fx", "/sdcard/msx/bios/fs-a1wsx", "/sdcard/msx/bios/omega"};
-    snprintf(config.bios, sizeof(config.bios), "%s", paths[index]); pocket::configSave(config); page = Home; selected = 2;
+    snprintf(config.bios, sizeof(config.bios), "%s", paths[index]); saveConfig(); page = Home; selected = 2;
   } else if (page == Roms) {
     if (!romFolderReadable) {
       if (index == 0) { page = Home; selected = 3; }
@@ -251,11 +260,11 @@ void choose(int index) {
       else selectCartridge(romFolder + "/" + entry.name);
     } else turnPage(1);
   } else if (page == Model) {
-    if (index < 3) { config.model = index; config.ram = index == 2 ? 32 : index == 1 ? 8 : 4; pocket::configSave(config); page = Home; selected = 4; }
+    if (index < 3) { config.model = index; config.ram = index == 2 ? 32 : index == 1 ? 8 : 4; saveConfig(); page = Home; selected = 4; }
     if (index == 3) { page = Ram; selected = 0; }
     if (index == 4) { page = Home; selected = 4; }
   } else if (page == Ram) {
-    if (index < 4) { config.ram = 4 << index; pocket::configSave(config); page = Home; selected = 4; }
+    if (index < 4) { config.ram = 4 << index; saveConfig(); page = Home; selected = 4; }
     if (index == 4) { page = Home; selected = 4; }
   } else if (page == Passkey) {
     if (pocket::bluetoothConfirmRequested()) {
@@ -270,6 +279,7 @@ void menu() {
   pocket::bluetoothClear();
   bool dirty = true;
   unsigned last = millis();
+  uint32_t lastActivity = millis();
   while (true) {
     serialCommands();
     if (dirty || millis() - last > 500) { refresh(); dirty = false; last = millis(); }
@@ -277,11 +287,19 @@ void menu() {
       pocket::displayError(errorText);
       delay(200);
       while (!pocket::touchPoint().down && !pocket::bluetoothMenu()) delay(20);
-      errorText[0] = 0; dirty = true; continue;
+      errorText[0] = 0; dirty = true; lastActivity = millis(); continue;
     }
     if (bootRequested || exitRequested) return;
+    // A scan or PIN request is waiting for the user's keyboard, not an idle menu.
+    if (pocket::bluetoothScanning() || pocket::bluetoothNeedsPasskey()) lastActivity = millis();
+    if (millis() - lastActivity >= MenuIdleMs) {
+      if (running) return;
+      if (!bootFailed && biosReady()) { bootRequested = true; return; }
+      lastActivity = millis();
+    }
     pocket::Point point = pocket::touchPoint();
     if (point.down) {
+      lastActivity = millis();
       if (point.x >= 420 && point.y <= 80) { if (page != Home) { page = Home; selected = 0; dirty = true; } else if (running) return; }
       else if (page == Passkey && !pocket::bluetoothConfirmRequested() && point.y >= 148 && point.y < 186) {
         int digit = (point.x - 34) / 42;
@@ -298,6 +316,7 @@ void menu() {
     }
     const uint8_t key = pocket::bluetoothMenu();
     if (key) {
+      lastActivity = millis();
       if (key == 69) { if (running) return; }
       else if (key == 41) { if (page != Home) { page = Home; selected = 0; dirty = true; } else if (running) return; }
       else if (key == 81) { moveSelection(1); dirty = true; }
@@ -324,12 +343,9 @@ void msxPresent(const uint8_t* pixels, int width, int height, const uint32_t* pa
 void msxPollKeyboard(uint8_t matrix[16]) {
   serialCommands();
   pocket::bluetoothMatrix(matrix);
-  if (pocket::bluetoothMenu() == 69) {
-    pocket::bluetoothClear(); pocket::displayClear(); menu();
-    pocket::displayClear(); pocket::bluetoothClear(); memset(matrix, 0xff, 16);
-  }
-  const pocket::Point point = pocket::touchPoint();
-  if (point.down && (point.y >= 430 || point.y < 50)) {
+  const bool f12 = pocket::bluetoothMenu() == 69;
+  // A pairing request also opens the menu, or its PIN prompt would never be seen.
+  if (pocket::touchPoint().down || f12 || pocket::bluetoothNeedsPasskey()) {
     pocket::displayClear(); menu(); pocket::displayClear(); pocket::bluetoothClear(); memset(matrix, 0xff, 16);
   }
 }
@@ -347,6 +363,8 @@ void setup() {
   pocket::storageBegin();
   pocket::configLoad(config);
   pocket::bluetoothBegin();
+  // Power on straight into the MSX; the menu appears only if it cannot boot.
+  bootRequested = biosReady();
 }
 
 void loop() {
@@ -356,7 +374,7 @@ void loop() {
     pocket::displayClear();
     const char* title[] = {"Booting MSX...", "BIOS and cartridge are user supplied."};
     pocket::displayText("MSX Pocket", title, 2);
-    MsxCoreRun(config.bios, config.model, config.ram, config.rom[0] ? config.rom : nullptr);
+    if (!MsxCoreRun(config.bios, config.model, config.ram, config.rom[0] ? config.rom : nullptr)) bootFailed = true;
     running = false; exitRequested = false; pocket::displayClear();
   }
 }

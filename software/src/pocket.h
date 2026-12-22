@@ -10,7 +10,8 @@ struct Point { int x; int y; bool down; };
 struct Config { int model = 0; int ram = 4; char bios[64] = "/sdcard/msx/bios"; char rom[256] = {}; };
 
 bool displayBegin();
-void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected);
+void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected,
+                 const char* footer);
 void displayText(const char* title, const char* const* lines, unsigned count);
 void displayError(const char* text);
 void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* palette, int stride);

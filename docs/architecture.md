@@ -34,9 +34,10 @@ core 0. Key state and device lists are mutex protected. The UI and touch
 polling stay on the loop/core 1 to avoid sharing the GT911 bus's ISR across
 cores. The LCD DMA and core share PSRAM; frame conversion uses a fixed
 256-color palette and 480x360 display area for the 4:3 MSX image. The
-screen is square, so 60 pixels remain above and below the image for the
-touch menu. The menu is drawn in the same framebuffer; the next frame
-restores the game image after closing it.
+screen is square, so 60-pixel black bars remain above and below the image.
+The running machine shows no header or footer; those belong to the menu. The
+menu is drawn in the same framebuffer; the next frame restores the game image
+after closing it.
 
 ## Third-party components
 

@@ -55,11 +55,19 @@ void displayText(const char* title, const char* const* lines, unsigned count) {
   gfx.flush(true);
 }
 
-void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected) {
+void displayMenu(const char* title, const char* status, const char* const* lines, unsigned count, int selected,
+                 const char* footer) {
+  static char previousFooter[40] = {};
   if (count > 7) count = 7;
   const pocket::MenuChanges changes = menuSnapshot.update(title, status, lines, count, selected);
-  if (!changes.any()) return;
+  const bool footerChanged = changes.full || strncmp(footer, previousFooter, sizeof(previousFooter) - 1);
+  if (!changes.any() && !footerChanged) return;
   if (changes.full) gfx.fillScreen(dark);
+  if (footerChanged) {
+    snprintf(previousFooter, sizeof(previousFooter), "%s", footer);
+    rect(24, 442, 432, 24, dark);
+    text(24, 442, fitText(footer, 36).c_str(), dim);
+  }
   if (changes.title) {
     text(24, 20, title, ink, 3);
     text(420, 24, "X", ink, 3);
@@ -96,12 +104,8 @@ void displayError(const char* message) {
 
 void displayFrame(const uint8_t* pixels, int width, int height, const uint32_t* palette, int stride) {
   if (!pixels || !palette || width != 256 || height != 240 || stride < width) return;
-  if (!paletteReady) {
-    rect(0, 0, 480, 60, dark); rect(0, 420, 480, 60, dark);
-    text(24, 22, "MSX Pocket", ink, 2);
-    text(326, 22, "F12: MENU", dim, 2);
-    text(24, 442, "TOUCH HERE FOR MENU", dim, 2);
-  }
+  // The running machine has no header or footer, only black 4:3 letterbox bars.
+  if (!paletteReady) { rect(0, 0, 480, 60, 0); rect(0, 420, 480, 60, 0); }
   if (!paletteReady || memcmp(palette, oldPalette, sizeof(oldPalette))) {
     for (unsigned i = 0; i < 256; ++i) {
       const uint32_t c = palette[i];
