@@ -65,7 +65,7 @@ down, the display and touch coordinates need rotating in the firmware.
 
 A mock Gradiente Expert XP-800 that carries the monitor, with no electronics.
 It is scaled to the monitor: the computer is 125 x 95 x 29 mm and the separate
-keyboard is 136 x 55 x 10 mm. The monitor drops into a shallow seat on top.
+keyboard is 136 x 55 x 10 mm. The monitor stands on the flat top.
 
 ![Expert with monitor and keyboard](preview/expert.png)
 ![Exploded view of the Expert](preview/expert-exploded.png)
@@ -73,18 +73,17 @@ keyboard is 136 x 55 x 10 mm. The monitor drops into a shallow seat on top.
 | File in `stl/` | Color | Print orientation (as exported) |
 | --- | --- | --- |
 | `expert-base.stl` | black | Floor down |
-| `expert-shell.stl` | grey | Upright, open top and bottom |
+| `expert-shell.stl` | grey | Upside down, flat top on the bed |
 | `expert-fascia.stl` | black | Engravings up; thin, so remove it gently |
-| `expert-top.stl` | grey | Monitor seat up |
 | `expert-keyboard.stl` | grey, then paint | Flat on its bottom |
 
 No supports, screws or electronics are needed. To assemble, glue the shell onto
-the lip of the base, the fascia into the front pocket (the cartridge doors pass
-through its two windows) and the top onto the shell.
+the lip of the base and the fascia into the front pocket (the cartridge doors
+pass through its two windows).
 
 - Glue some coins or washers inside the base first if you want more weight.
-- The monitor is not fixed. If it rocks when you tap the screen, put removable
-  putty or double-sided tape in the seat.
+- The monitor is not fixed. If it slides or rocks when you tap the screen, put
+  removable putty or double-sided tape under it.
 - Paint the keyboard: black key wells, light grey keys, red STOP and MSX badge,
   green L GRA and R GRA (beside the space bar), and blue cursor keys. Paint the
   A strip on the fascia blue and the B strip teal.

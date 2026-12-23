@@ -6,7 +6,7 @@
 
 use <msx-pocket-case.scad>
 
-part = "assembly"; // [assembly, exploded, base, shell, fascia, top, keyboard]
+part = "assembly"; // [assembly, exploded, base, shell, fascia, keyboard]
 
 monitor_y = 14;      // monitor front, measured back from the Expert front
 brand = "gradiente";
@@ -19,7 +19,6 @@ D = 95;
 H = 29;
 base_h = 8.5;
 top_z = 26;          // underside of the top plate
-recess = 1.2;        // monitor seat depth
 mx = W / 2;
 
 grey = [0.45, 0.44, 0.42];
@@ -60,10 +59,6 @@ module badge(x, y, r) {
 module plan() rbox(0, 0, W, D, 1.7);
 module base_plan() rbox(1.5, 1.5, W - 1.5, D, 1.7);
 module shell_inner(inset = 0) box(2 + inset, 2.6 + inset, W - 2 - inset, D - 2 - inset);
-module tongue(grow = 0) difference() {
-    box(0.6 - grow, 0.9 - grow, W - 0.6 + grow, D - 0.6 + grow);
-    box(1.4 + grow, 1.7 + grow, W - 1.4 - grow, D - 1.4 - grow);
-}
 
 // ------------------------------------------------------------ back panel
 
@@ -119,20 +114,18 @@ module base() {
     }
 }
 
-// Raised square plate at the right of the front, shared by shell and top.
-module right_panel(z0, z1) intersection() {
-    difference() {
-        ext(-0.6, 0.2) rbox(95.5, 11, 123.2, 28.4);
-        ext(-1, -0.2) frame(98, 13.2, 121, 23.5);
-    }
-    translate([0, -5, z0]) cube([W, 10, z1 - z0]);
+// Raised square plate at the right of the front.
+module right_panel() difference() {
+    ext(-0.6, 0.2) rbox(95.5, 11, 123.2, 28.4);
+    ext(-1, -0.2) frame(98, 13.2, 121, 23.5);
 }
 
+// Walls and flat top in one piece.
 module shell() {
     difference() {
         union() {
             slab(base_h, top_z) difference() { plan(); shell_inner(); }
-            slab(top_z - 0.01, top_z + 1) tongue();
+            slab(top_z - 0.01, H) plan();
         }
         ext(-1, 1) offset(delta = 0.15) polygon(fascia_pts);
         ext(-1, 0.8) for (i = [0:4], j = [0:2]) translate([2.2 + i * 1.75, 13.2 + j * 1.75]) square(1.2);
@@ -151,7 +144,7 @@ module shell() {
             for (dx = [2.5, door_w - 3]) box(x + dx, door_z[0] - 1, x + dx + 0.5, door_z[1] + 1);
         }
     }
-    right_panel(10, top_z);
+    right_panel();
 }
 
 module fascia() difference() {
@@ -166,21 +159,6 @@ module fascia() difference() {
             words(x + 33.25, 20.65, i == 0 ? "A" : "B", 1.7, "center");
         }
     }
-}
-
-module monitor_seat() translate([mx, monitor_y, H - recess]) linear_extrude(recess + 1) {
-    box(-49.7, -0.3, 49.7, 24.8);   // cabinet and back plate
-    box(-37.7, 24.5, 37.7, 59);     // bottom of the CRT hump
-}
-
-module top() {
-    difference() {
-        slab(top_z, H) plan();
-        monitor_seat();
-        slab(top_z - 1, top_z + 1.2) tongue(0.2);
-        translate([8, 3.5, H - 0.4]) cube([22, 6, 1]);   // warning sticker
-    }
-    right_panel(top_z, H);
 }
 
 // -------------------------------------------------------------- keyboard
@@ -298,8 +276,7 @@ module expert(gap = 0) {
         color(grey) shell();
         translate([0, -gap, 0]) { color(black) fascia(); fascia_colors(); }
     }
-    translate([0, 0, 2 * gap]) color(grey) top();
-    translate([mx, monitor_y, H - recess + 3.5 * gap]) assembly();
+    translate([mx, monitor_y, H + 2.5 * gap]) assembly();
     translate([mx - kw / 2, -kd - 7 - 2 * gap, 0]) keyboard_preview();
 }
 
@@ -308,7 +285,6 @@ module expert(gap = 0) {
 if (part == "assembly") expert();
 else if (part == "exploded") expert(22);
 else if (part == "base") base();
-else if (part == "shell") translate([0, 0, -base_h]) shell();
+else if (part == "shell") translate([0, D, H]) rotate([180, 0, 0]) shell();
 else if (part == "fascia") translate([0, 0, 1]) rotate([-90, 0, 0]) fascia();
-else if (part == "top") translate([0, 0, -top_z]) top();
 else if (part == "keyboard") keyboard();
