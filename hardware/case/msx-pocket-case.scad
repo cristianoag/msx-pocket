@@ -8,7 +8,7 @@ part = "assembly"; // [assembly, exploded, front, bezel, panel, back, hump, coup
 
 /* [Board - check against yours] */
 board = 86;          // square stock shell, width and height
-board_t = 10;        // glass to the back of the stock rear cover
+board_t = 11.5;      // glass to where the rear pegs touch the stock rear cover
 usb_up = 35.5;       // port centres, measured from the bottom edge of the board
 button_up = 44;
 tf_up = 63.5;
